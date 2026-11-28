@@ -17,6 +17,12 @@ from pathlib import Path
 
 PASS = 0
 FAIL = 0
+LOG_LINES: list[str] = []
+
+
+def _emit(line: str) -> None:
+    print(line)
+    LOG_LINES.append(line)
 
 
 def check(name: str, fn) -> None:
@@ -24,10 +30,10 @@ def check(name: str, fn) -> None:
     try:
         fn()
         PASS += 1
-        print(f"PASS  {name}")
+        _emit(f"PASS  {name}")
     except Exception as exc:
         FAIL += 1
-        print(f"FAIL  {name}: {exc}")
+        _emit(f"FAIL  {name}: {exc}")
         traceback.print_exc(limit=3)
 
 
@@ -247,10 +253,21 @@ def check_gui() -> None:
 
 # ---------------------------------------------------------------------------
 
+def _write_log() -> None:
+    """Persist the report so packaged (windowed) builds can show results."""
+    try:
+        from .resources import user_data_dir
+        path = Path(user_data_dir()) / "drugdesign_selftest.log"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text("\n".join(LOG_LINES) + "\n", encoding="utf-8")
+    except Exception:
+        pass
+
+
 def main() -> int:
-    print("=" * 64)
-    print("DrugDesign self-test")
-    print("=" * 64)
+    _emit("=" * 64)
+    _emit("DrugDesign self-test")
+    _emit("=" * 64)
     check("seed database", check_seed)
     res_holder: dict = {}
 
@@ -267,8 +284,9 @@ def main() -> int:
     check("AI settings offline passthrough", check_ai_offline)
     check("GUI smoke (offscreen)", check_gui)
 
-    print("-" * 64)
-    print(f"RESULT: {PASS} passed, {FAIL} failed")
+    _emit("-" * 64)
+    _emit(f"RESULT: {PASS} passed, {FAIL} failed")
+    _write_log()
     return 0 if FAIL == 0 else 1
 
 
