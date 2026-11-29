@@ -60,11 +60,32 @@
         "abstract": "Growth factors are molecules that interact with specific membrane receptors and induce cellular proliferation. In malignancy, this growth factor-receptor interaction constitutes one of the \"hallmarks of cancer\" and may result in uncontrolled cell growth. Proadrenomedullin N-terminal 20 peptide (PAMP) derives from proadrenomedullin and acts as an angiogenic peptide, and recent studies suggest it may be a tumor growth factor. In addition, it has been suggested that CXCR7 may be PAMP's membrane receptor in particular cell types. Here, we combined advanced docking and molecular dynamic simulation studies to evaluate PAMP's binding to CXCR7. Then, we used two melanoma cell lines and checked whether PAMP influences their shape, proliferation, migration, and invasion capacities. The signal transduction activated by PAMP was tested by Western blotting, and receptor involvement was investigated with specific inhibitors. This study shows that PAMP binds to active site 1 of CXCR7. It also increases melanoma cell proliferation through an autocrine growth loop. In contrast, PAMP reduced migration and invasion of these cells in a dose-dependent manner. PAMP was also responsible for modifying the actin cytoskeleton of both cell lines, producing a more elongated morphology. In addition, the presence of PAMP elevated ERK and AKT phosphorylation and increased CXCR7 and β-arrestin expression. Furthermore, specific inhibitors confirmed that these effects are mediated by the CXCR7/CXCR4/β-arrestin axis. In summary, we have shown that PAMP acts as a growth factor for melanoma cells while reducing their migration and invasion potential. These effects seem to be mediated by the CXCR7/CXCR4/β-arrestin axis. Altogether, these results suggest that PAMP inhibitors may be used as antitumor agents in melanoma.",
         "backend": "Europe PMC"
       }
+    ],
+    "Zero-key Web (DuckDuckGo/Bing RSS)": [
+      {
+        "id": "WEB:1",
+        "title": "CXCR4 - Wikipedia",
+        "url": "https://en.wikipedia.org/wiki/CXCR4",
+        "abstract": "CXCR4 is one of several chemokine co-receptors that HIV can use to infect CD4+ T cells. HIV isolates that use CXCR4 are traditionally known as T-cell tropic isolates.",
+        "backend": "Web / bing-rss (DuckDuckGo fallback)"
+      },
+      {
+        "id": "WEB:2",
+        "title": "CXCR4 Chemokine Receptor Overview: Biology, Pathology and Applications ...",
+        "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC3563074/",
+        "abstract": "CXCR4 is an unusual chemokine receptor by virtue of having expanded roles beyond leukocyte recruitment, including fundamental processes such as the development of the hematopoietic, cardiovascular, and nervous systems during embryogenesis.",
+        "backend": "Web / bing-rss (DuckDuckGo fallback)"
+      },
+      {
+        "id": "WEB:3",
+        "title": "CXCR4 gene: MedlinePlus Genetics",
+        "url": "https://medlineplus.gov/genetics/gene/cxcr4/",
+        "abstract": "The CXCR4 gene provides instructions for making a receptor protein that spans the outer membrane of cells, specifically white blood cells and cells in the brain and spinal cord (central nervous system). Learn about this gene and related health conditions.",
+        "backend": "Web / bing-rss (DuckDuckGo fallback)"
+      }
     ]
   },
-  "errors": {
-    "DuckDuckGo": "DuckDuckGo returned no results or a bot challenge. Literature backends remain available."
-  },
+  "errors": {},
   "pubchem_ethanol_identity": "https://pubchem.ncbi.nlm.nih.gov/compound/702",
   "scientific_sources_retrieved": 8,
   "success": true,

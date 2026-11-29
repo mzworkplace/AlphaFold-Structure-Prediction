@@ -5,7 +5,7 @@ PASS bundled QSS / icons / translation assets
 PASS v3 Gemini native/compatible normalization + shared five-token ping
 PASS v3 context limits / SQLite cache / reported usage accounting
 PASS GUI startup / resizable database / inspector
-INFO 16 appearance toggles: 1.469s; widget identities preserved; no SQLite queries
+INFO 16 appearance toggles: 1.265s; widget identities preserved; no SQLite queries
 PASS theme/language reentrancy regression + RTL stress
 PASS target selector / integrated chat / custom provider controls
 INFO GUI heartbeat during background task: 30 ticks
