@@ -1,0 +1,209 @@
+"""AI-only Design Studio; UI thread never performs network or chemistry work."""
+from dataclasses import asdict
+import json
+from html import escape
+from PySide6.QtCore import Qt, QTimer
+from PySide6.QtWidgets import (QWidget,QVBoxLayout,QHBoxLayout,QFormLayout,QComboBox,QLineEdit,
+    QSpinBox,QPushButton,QLabel,QSplitter,QScrollArea,QGroupBox,QTableWidget,QTableWidgetItem,
+    QTabWidget,QTextBrowser,QFileDialog,QHeaderView,QAbstractItemView)
+from ..engine import DesignEngine,DesignRequest,DESIGN_SYSTEM,validate_candidate
+from .. import ai_client,exporters
+from ..i18n import get_language
+from .workers import Tasks,Busy,database_job
+from .chat_panel import ChatPanel
+from .structure_view import Structure2DView,Structure3DView
+
+class DesignPage(QWidget):
+    def __init__(self, db, parent=None):
+        super().__init__(parent)
+        self.path = db.path
+        self.tasks = Tasks(self)
+        self.result = None
+        self._catalog = {}
+        self._busy = False
+        self._request = None
+        self._epoch = 0
+        root = QVBoxLayout(self)
+        self.title = QLabel('Design Studio')
+        self.title.setObjectName('H1')
+        root.addWidget(self.title)
+        split = QSplitter(Qt.Horizontal)
+        root.addWidget(split,1)
+        scroll = QScrollArea()
+        scroll.setWidgetResizable(True)
+        scroll.setMinimumWidth(280)
+        scroll.setMaximumWidth(420)
+        form_body = QWidget()
+        form = QFormLayout(form_body)
+        self.labels = []
+        self.cancer = QComboBox()
+        self.subtype = QComboBox()
+        self.target = QComboBox()
+        self.custom_target = QLineEdit()
+        self.custom_target.setPlaceholderText('Custom target name')
+        self.application = self.combo(['Theranostic','Diagnostic','Therapeutic'])
+        self.construct = self.combo(['Peptide + Linker + Chelator','Bare Peptide Only'])
+        self.mechanism = self.combo(['Antagonist','Agonist'])
+        self.stability = self.combo(['High Metabolic Stability','Standard Stability'])
+        self.half_life = self.combo(['Long Half-Life','Short Half-Life'])
+        self.length = QSpinBox(); self.length.setRange(0,200); self.length.setSpecialValueText('AI optimal')
+        self.n_cand = QSpinBox(); self.n_cand.setRange(1,30); self.n_cand.setValue(5)
+        self.instructions = QLineEdit(); self.instructions.setPlaceholderText('Constraints, refinements, modifications…')
+        for en,fa,w in [('Cancer','سرطان',self.cancer),('Subtype','زیرنوع',self.subtype),
+            ('Target Receptor / Biomarker','گیرنده هدف / نشانگر',self.target),('Custom Target','هدف سفارشی',self.custom_target),
+            ('Application Mode','کاربرد',self.application),('Construct Type','نوع ساختار',self.construct),
+            ('Mechanism','مکانیسم',self.mechanism),('Metabolic Stability','پایداری متابولیک',self.stability),
+            ('PK Half-Life Goal','هدف نیمه‌عمر',self.half_life),('Sequence Length','طول توالی',self.length),
+            ('Number of Candidates','تعداد پیشنهادها',self.n_cand),('AI instructions','دستور به هوش مصنوعی',self.instructions)]:
+            label=QLabel(en); label.setWordWrap(True); form.addRow(label,w); self.labels.append((label,en,fa))
+        self.generate = QPushButton('Generate with AI'); self.generate.setObjectName('PrimaryBtn'); self.generate.setEnabled(False)
+        form.addRow(self.generate)
+        self.status=QLabel(); self.status.setWordWrap(True); form.addRow(self.status)
+        self.busy=Busy(); form.addRow(self.busy)
+        scroll.setWidget(form_body); split.addWidget(scroll)
+        right=QWidget(); lay=QVBoxLayout(right); split.addWidget(right)
+        notice=QLabel('RESEARCH ONLY · AI hypotheses, not validated therapeutics. No fabricated affinity or composite scores. Blank descriptors mean not applicable or unavailable.')
+        notice.setWordWrap(True); lay.addWidget(notice)
+        self.table=QTableWidget(0,7)
+        self.table.setHorizontalHeaderLabels(['#','Target','Sequence / construct','Scaffold','MW','pI','GRAVY'])
+        self.table.setSelectionBehavior(QAbstractItemView.SelectRows); self.table.setEditTriggers(QAbstractItemView.NoEditTriggers)
+        self.table.horizontalHeader().setSectionResizeMode(QHeaderView.Interactive)
+        self.table.setHorizontalScrollMode(QAbstractItemView.ScrollPerPixel)
+        self.table.setMaximumHeight(230); lay.addWidget(self.table)
+        for j,width in enumerate([50,130,340,180,100,90,100]):self.table.setColumnWidth(j,width)
+        tabs=QTabWidget(); lay.addWidget(tabs,1)
+        self.rationale=QTextBrowser(); self.view2d=Structure2DView(); self.view3d=Structure3DView()
+        tabs.addTab(self.rationale,'Rationale & local verification'); tabs.addTab(self.view2d,'2D'); tabs.addTab(self.view3d,'3D conformer')
+        self.chat=ChatPanel('AI Design Chat · discuss or refine candidates',self._chat_context,self._chat_proposals)
+        lay.addWidget(self.chat)
+        ex=QHBoxLayout(); lay.addLayout(ex)
+        for fmt in ('json','csv','sdf','html','pdf'):
+            btn=QPushButton('Export '+fmt.upper()); btn.clicked.connect(lambda _,f=fmt:self.export(f)); ex.addWidget(btn)
+        self.generate.clicked.connect(self.run_design)
+        self.cancer.currentTextChanged.connect(self._on_cancer_changed)
+        self.subtype.currentIndexChanged.connect(self._targets)
+        self.target.currentIndexChanged.connect(self._custom_visibility)
+        self.table.itemSelectionChanged.connect(self._on_select)
+        self._custom_visibility()
+        self.timer=QTimer(self); self.timer.setInterval(1500); self.timer.timeout.connect(self._availability); self.timer.start()
+        self.retranslate()
+        self.reload_catalog()
+
+    def _custom_visibility(self):
+        visible=self.target.currentText()=='Custom Target'
+        self.custom_target.setVisible(visible)
+        for label,en,fa in self.labels:
+            if en=='Custom Target':label.setVisible(visible)
+
+    @staticmethod
+    def combo(items):
+        w=QComboBox(); w.addItems(items); return w
+
+    def reload_catalog(self):
+        def read(db):
+            return {c:{s['name']:db.targets_for(c,s['name']) for s in db.list_subtypes(c)} for c in db.list_cancers()}
+        self.tasks.submit(lambda:database_job(self.path,read),self._set_catalog,self._error)
+
+    def _set_catalog(self,catalog):
+        old=self.cancer.currentText(); self._catalog=catalog
+        self.cancer.blockSignals(True); self.cancer.clear(); self.cancer.addItems(list(catalog))
+        idx=self.cancer.findText(old or 'Breast Cancer'); self.cancer.setCurrentIndex(max(0,idx)); self.cancer.blockSignals(False)
+        self._on_cancer_changed(self.cancer.currentText())
+        self._availability()
+
+    def _on_cancer_changed(self,cancer):
+        self.subtype.blockSignals(True); self.subtype.clear()
+        for s in self._catalog.get(cancer,{}): self.subtype.addItem(s,s)
+        idx=self.subtype.findText('Triple-Negative (TNBC)'); self.subtype.setCurrentIndex(max(0,idx))
+        self.subtype.blockSignals(False); self._targets()
+
+    def _targets(self):
+        self.target.clear(); self.target.addItem('Auto-Select Optimal Target (AI)')
+        rows=self._catalog.get(self.cancer.currentText(),{}).get(self.subtype.currentText(),[])
+        self.target.addItems(sorted({r['receptor'] for r in rows})); self.target.addItem('Custom Target')
+
+    def _current_request(self):
+        target=self.custom_target.text().strip() if self.target.currentText()=='Custom Target' else self.target.currentText()
+        if not target: raise ValueError('Enter a custom target.')
+        return DesignRequest(cancer=self.cancer.currentText(),subtype=self.subtype.currentText(),
+            target=target,application=self.application.currentText(),construct=self.construct.currentText(),
+            mechanism=self.mechanism.currentText(),stability=self.stability.currentText(),half_life=self.half_life.currentText(),
+            length=self.length.value() or None,n_candidates=self.n_cand.value(),instructions=self.instructions.text())
+
+    def _availability(self):
+        ok=ai_client.configured()
+        self.generate.setEnabled(ok and not self._busy and bool(self._catalog))
+        if not ok and not self._busy:
+            self.status.setText('AI required → Settings → AI Providers. Enable a provider and save your endpoint/model.')
+
+    def run_design(self):
+        if self._busy: return
+        try: req=self._current_request()
+        except ValueError as exc: self._error(str(exc)); return
+        if not ai_client.configured(): self._availability(); return
+        self._request=req; self._busy=True; self.generate.setEnabled(False); self.busy.start('AI design + local chemistry verification…')
+        settings=ai_client.load_settings()
+        history=list(self.chat.history)
+        self.tasks.submit(lambda:database_job(self.path,lambda db:DesignEngine(db).design(req,settings,history)),self._done,self._error)
+
+    def _done(self,res):
+        self._busy=False; self.busy.stop(); self.result=res; self._request=res['request']; self._availability()
+        self.status.setText(f"{len(res['candidates'])} proposals for review. "+' '.join(res['errors']))
+        self.chat.history.extend([{'role':'user','content':'Design request: '+json.dumps(asdict(res['request']))},
+                                  {'role':'assistant','content':res.get('raw_ai','')}])
+        self.chat.history=self.chat.history[-12:]
+        self._fill_table(res)
+
+    def _error(self,text):
+        self._busy=False; self.busy.stop(); self.status.setText(text); self._availability()
+
+    def _fill_table(self,res):
+        self.table.setRowCount(len(res['candidates']))
+        for i,c in enumerate(res['candidates']):
+            for j,v in enumerate([c.rank,c.receptor,c.sequence,c.motif_name,c.descriptors.get('mw'),c.descriptors.get('pi'),c.descriptors.get('gravy')]):
+                item=QTableWidgetItem('—' if v is None else str(v)); item.setToolTip(item.text()); self.table.setItem(i,j,item)
+        self.table.resizeColumnsToContents()
+        for j in range(self.table.columnCount()): self.table.setColumnWidth(j,min(420,max(60,self.table.columnWidth(j))))
+        if res['candidates']: self.table.selectRow(0)
+
+    def _on_select(self):
+        i=self.table.currentRow()
+        if not self.result or not 0<=i<len(self.result['candidates']): return
+        c=self.result['candidates'][i]
+        html='<h2>'+escape(c.receptor)+'</h2><p>'+escape(c.sequence)+'</p>'
+        html+='<p>'+escape(f'Linker: {c.linker or "none"} · Chelator: {c.chelator or "none"} · Radioisotope: {c.isotope or "none"}')+'</p>'
+        for k,v in c.rationale.items(): html+='<h3>'+escape(k)+'</h3><p>'+escape(str(v)).replace('\n','<br>')+'</p>'
+        html+='<h3>Locally computed descriptors</h3><pre>'+escape(json.dumps(c.descriptors,ensure_ascii=False,indent=2))+'</pre>'
+        html+='<h3>SMILES</h3><p>'+escape(c.smiles or 'Unavailable')+'</p>'
+        self.rationale.setHtml(html); self.view2d.set_smiles(c.smiles); self.view3d.set_smiles(c.smiles)
+
+    def _chat_context(self):
+        self._chat_request=self._current_request()
+        req=asdict(self._chat_request)
+        candidates=[asdict(c) for c in self.result['candidates']] if self.result else []
+        return DESIGN_SYSTEM+' For explanatory questions answer prose. For design/refinement requests use the exact candidate JSON schema. Current form and prior candidates: '+json.dumps({'form':req,'candidates':candidates},ensure_ascii=False)
+
+    def _chat_proposals(self,obj):
+        if 'candidates' not in obj: return
+        req=getattr(self,'_chat_request',None) or self._current_request()
+        self.busy.start('Verifying AI chat proposals…'); self._busy=True
+        def verify():
+            rows=obj['candidates']
+            if not isinstance(rows,list) or len(rows)>req.n_candidates: raise ValueError('Invalid chat candidate count.')
+            cands=[validate_candidate(r,i+1,req) for i,r in enumerate(rows)]
+            return dict(request=req,candidates=cands,errors=[],weights={},targets=[],raw_ai=json.dumps(obj))
+        self.tasks.submit(verify,self._done,self._error)
+
+    def export(self,fmt):
+        if not self.result: return
+        filename,_=QFileDialog.getSaveFileName(self,'Export research report',f'DrugDesign_v2.{fmt}',f'*.{fmt}')
+        if not filename:return
+        res=self.result
+        self.tasks.submit(lambda:getattr(exporters,'export_'+fmt)(res,filename),lambda p:self.status.setText('Exported: '+str(p)),self._error)
+
+    def retranslate(self):
+        fa=get_language()=='fa'
+        self.title.setText('استودیوی طراحی' if fa else 'Design Studio')
+        for label,en,persian in self.labels: label.setText(persian if fa else en)
+        self.generate.setText('طراحی با هوش مصنوعی' if fa else 'Generate with AI')
+    retranslate_ui=retranslate
