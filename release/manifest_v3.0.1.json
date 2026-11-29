@@ -1,0 +1,45 @@
+{
+  "version": "3.0.1",
+  "filename": "DrugDesign_v3.exe",
+  "source_commit": "5d5f25a8ce0b982ef49d9e12c90045f3bee5befb",
+  "ci_run": "https://github.com/mzworkplace/AlphaFold-Structure-Prediction/actions/runs/46253508569",
+  "bytes": 95983783,
+  "sha256": "a1bcecc103d24c10d716dce3a7fcc522f13565de45ed7e86b1d1e88a69045276",
+  "md5": "22675c1173b9fe23654a7bc468d5c503",
+  "automated_tests": 97,
+  "packaged_checks": "12/12",
+  "live_backends": {
+    "PubMed": 3,
+    "Europe PMC": 5,
+    "Zero-key Web (DuckDuckGo/Bing RSS)": 3,
+    "UniProt": 2,
+    "RCSB PDB": 3
+  },
+  "pubchem_txa": {
+    "id": "CID:5526",
+    "title": "Tranexamic acid",
+    "url": "https://pubchem.ncbi.nlm.nih.gov/compound/5526",
+    "abstract": "4-(aminomethyl)cyclohexane-1-carboxylic acid",
+    "backend": "PubChem"
+  },
+  "authenticated_model_test": "NOT RUN — no configured commercial credentials.",
+  "drive_folder_id": "15PJyCXSNeU7AAswYoNsHa1kbCLL9lWo0",
+  "source_archive": {
+    "name": "DrugDesign_v3.0.1_source.zip",
+    "bytes": 962259,
+    "sha256": "a9ba73543b8b6e82c886bf141d5bf0f17c83508eb93b7b2dd3cd968f375c8663"
+  },
+  "drive_files": {
+    "DrugDesign_v3.exe": "1VEdptqY1cWsdIKS_L_iaRA1doD1xgb8D",
+    "DrugDesign_v3.0.1_source.zip": "1BcQVp4cc6AsO3kEVASBsMG0f9PONfX24",
+    "README_v3.0.1.txt": "1AirUUcGgVMl526q-6C562RrCxb74gsca",
+    "VALIDATION_v3.0.1.txt": "1LgKZhXOFpQ13VwRNA5xlXvOsR28-uJJm",
+    "LIVE_RESEARCH_v3.0.1.json": "17KfpSDj4p51Lp_mTdxiZ3SjzJWd-MByP"
+  },
+  "previous_v3_preserved": {
+    "file_id": "1hb0_ZHsbofxgUyI8yVCgPFEVyvL7aYGy",
+    "name": "DrugDesign_v3.0.0.exe",
+    "bytes": 95901678,
+    "md5": "e88329cae32a9c0ca2c7746730a94d8d"
+  }
+}

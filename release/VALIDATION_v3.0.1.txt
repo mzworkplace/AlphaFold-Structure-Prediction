@@ -1,0 +1,77 @@
+DrugDesign v3.0.1 four-fix upgrade — validation report
+===================================================
+Build source: 5d5f25a8ce0b982ef49d9e12c90045f3bee5befb
+CI: https://github.com/mzworkplace/AlphaFold-Structure-Prediction/actions/runs/46253508569
+Windows executable: DrugDesign_v3.exe
+Bytes: 95983783 (below 100 MB upload limit)
+SHA256: a1bcecc103d24c10d716dce3a7fcc522f13565de45ed7e86b1d1e88a69045276
+MD5: 22675c1173b9fe23654a7bc468d5c503
+PE inspection: x64 Windows GUI subsystem, embedded icon resources 3 and 14.
+
+AUTOMATED VALIDATION
+97 tests passed locally, including real Qt widgets with testing-only native-library
+stubs on Linux (not GPU certification). The complete test suite also passed on the
+native Windows CI runner. Packaged Windows executable: 12/12 checks passed.
+
+Controlled provider/network fixtures verify the requested workflows, NOT efficacy:
+- Breast Cancer / Triple-Negative (TNBC) / Trop-2 / 5: all five accepted with empty
+  refs; literature badge; real peptide MW/pI/GRAVY/charge/instability.
+- Glioblastoma / EGFR / Persian design request: raw and fenced candidate JSON hidden,
+  five rows loaded through the same validator; first-row selection and rationale;
+  automatic real peptide 2D SVG and 3D ETKDG coordinates, not the supplied linker.
+- TXA: automatic name resolution, independent RDKit MW/LogP/formula, rich Markdown,
+  Persian RTL blocks, read-only preview and actual user-approval callback/atomic insert.
+  Offline fallback explicitly flagged; no manual SMILES/MW/LogP entry needed.
+- All 20 standard residue assemblies compared against RDKit MolFromSequence.
+- D-residue and cyclic structure construction; unsupported ProtParam values null.
+- Bounded tool plan/transport, failure continuation, <=2800-byte mixed-script context.
+- Theme/language toggles do not replace widgets or query SQLite.
+
+REAL EXTERNAL SERVICES (separate Windows probe; no fixtures or model credentials)
+- PubMed: 3 results
+- Europe PMC: 5 results
+- Zero-key Web (DuckDuckGo/Bing RSS): 3 results
+- UniProt: 2 results
+- RCSB PDB: 3 results
+PubChem TXA: CID 5526; actual lookup succeeded (offline=false).
+RDKit: MW 157.21 g/mol; LogP 0.84; C8H15NO2. Trans stereochemistry requires review.
+UniProt: EGFR P00533, actual sequence-prefix/domain annotations.
+RCSB PDB: actual search/entry metadata; search hits are not verified target complexes.
+Errors: none in final probe. Full retrieved results are in LIVE_RESEARCH_v3.0.1.json.
+
+LIMITS / HONEST SCOPE
+No authenticated commercial-model generation was run: no configured credentials.
+Controlled candidate fixtures are transport/UI checks, NOT scientific designs.
+Sequence generation still requires AI; no local/random candidate fallback exists.
+Missing/unknown citations warn rather than reject a valid peptide. Source retrieval
+is not proof every model claim is supported. Exact notation novelty checks are not
+patentability, biological novelty or efficacy tests.
+SMILES are built locally from peptide notation. Conjugated designs display peptide-
+component MW and structures, NOT a certified complete linker/chelator conjugate.
+Modified/cyclic peptide pI/charge/GRAVY/instability remain null when unsupported;
+no fabricated numeric projections. Unresolved topology cannot be silently guessed.
+Offline identities require verification; built-in TXA does not establish trans form.
+UniProt sequences are explicitly marked prefixes in compact context, not full chains.
+3D conformers are illustrations, not docking or bound-state proof. Hardware GPU,
+HiDPI and every commercial provider/model are not certified. Executable is unsigned.
+
+PACKAGED SELF-TEST OUTPUT
+PASS curated SQLite seed and receptor catalog
+PASS strict AI gate / no heuristic fallback
+PASS real RDKit and Biopython descriptors
+PASS bundled QSS / icons / translation assets
+PASS v3 Gemini native/compatible normalization + shared five-token ping
+PASS v3 context limits / SQLite cache / reported usage accounting
+PASS GUI startup / resizable database / inspector
+INFO 16 appearance toggles: 2.656s; widget identities preserved; no SQLite queries
+PASS theme/language reentrancy regression + RTL stress
+PASS target selector / integrated chat / custom provider controls
+INFO GUI heartbeat during background task: 30 ticks
+PASS non-blocking task heartbeat
+PASS real 2D SVG and 3D ETKDG embedding
+INFO CONTROLLED Trop-2 button: 5/5; empty refs accepted; local peptide descriptors and automatic 2D/3D
+INFO CONTROLLED Persian EGFR chat: JSON hidden; 5/5 table sync; first-row rationale and automatic peptide views
+INFO CONTROLLED TXA: automatic built-in fallback + RDKit + Markdown/RTL + approved atomic insert; no manual chemistry fields
+PASS v3 upgrade controlled Trop-2 / Persian EGFR / TXA workflows
+RESULT 12/12 checks passed
+
