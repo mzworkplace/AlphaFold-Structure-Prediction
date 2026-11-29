@@ -34,6 +34,10 @@ jobs:
       - name: Run unit tests
         run: pytest tests -q
 
+      - name: Live literature acceptance (no API keys)
+        continue-on-error: true
+        run: python scripts/check_live_research.py
+
       - name: Install UPX
         run: choco install upx -y --no-progress
         continue-on-error: true
@@ -78,6 +82,7 @@ jobs:
           path: |
             dist/DrugDesign.exe
             README.txt
+            artifacts/live-research.json
           if-no-files-found: error
           retention-days: 14
 
@@ -89,9 +94,9 @@ jobs:
           mkdir -p artifacts
           cp dist/DrugDesign.exe artifacts/DrugDesign.exe
           cp "$APPDATA/DrugDesign/drugdesign_selftest.log" artifacts/windows-selftest.log
-          cp "$APPDATA/DrugDesign/DrugDesign_v2_studio.png" artifacts/DrugDesign_v2_studio.png
-          cp "$APPDATA/DrugDesign/DrugDesign_v2_databases.png" artifacts/DrugDesign_v2_databases.png
-          git add -f artifacts/DrugDesign.exe artifacts/windows-selftest.log artifacts/DrugDesign_v2_studio.png artifacts/DrugDesign_v2_databases.png
+          cp "$APPDATA/DrugDesign/DrugDesign_v3_studio.png" artifacts/DrugDesign_v3_studio.png
+          cp "$APPDATA/DrugDesign/DrugDesign_v3_databases.png" artifacts/DrugDesign_v3_databases.png
+          git add -f artifacts/DrugDesign.exe artifacts/windows-selftest.log artifacts/DrugDesign_v3_studio.png artifacts/DrugDesign_v3_databases.png artifacts/live-research.json
           if git diff --cached --quiet; then
             echo "no binary change to publish"
           else

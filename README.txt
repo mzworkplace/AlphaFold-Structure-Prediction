@@ -1,152 +1,184 @@
-DrugDesign v2.0.0 — AI Research Studio
-======================================
-Windows 10/11 x64 • Standalone DrugDesign_v2.exe (built as DrugDesign.exe)
+DrugDesign v3.0.0 — Research-first peptide & radiopharmaceutical studio
+====================================================================
 
-QUICK START
------------
-1. Download DrugDesign_v2.exe from DrugDesign_Windows_App in Google Drive.
-2. Run it from a writable local folder. Python is not required.
-3. Open Settings -> AI Providers. Select a preset or Custom, enter Base URL,
-   API key and Model ID, enable AI requests, and Save Provider.
-4. Test Connection sends a small request to your selected model. Fetch
-   Available Models is optional; manual Model ID entry always works.
-5. Open Design Studio, select cancer/subtype and an explicit target or
-   Auto-Select Optimal Target (AI), set constraints, and Generate with AI.
-6. Review every proposal, cited source, structure and local verification note.
+START
+-----
+Windows 10/11 x64: download DrugDesign_v3.exe, then run. No Python needed.
+Settings -> AI Providers: select provider, Base URL, Model ID and API key;
+enable AI requests, Save Provider, then Test Connection. The executable is
+unsigned: verify its release checksum before trusting a download.
 
-This build is not code-signed. Windows may display a SmartScreen warning.
-Verify the download's SHA-256 against the supplied release report before use.
-Do not disable system security or run an untrusted executable.
+CORRECT ENDPOINTS
+-----------------
+Gemini native: provider gemini, protocol auto/gemini,
+  Base URL https://generativelanguage.googleapis.com/v1beta
+  Model ID gemini-2.5-flash (models/ prefix is cleaned automatically).
+  Request: /models/{model}:generateContent?key={key}; native JSON.
+Gemini OpenAI-compatible: provider gemini, protocol auto/openai,
+  Base URL https://generativelanguage.googleapis.com/v1beta/openai
+  Same cleaned Model ID; /chat/completions, Bearer key, compatible JSON.
+OpenAI-compatible/custom: your API root, usually ending in /v1.
+  Pasted /chat/completions and trailing slashes are normalized, not doubled.
+Anthropic: https://api.anthropic.com/v1, protocol auto/anthropic.
+Presets also cover OpenRouter, DeepSeek, Groq, Together, Mistral, xAI,
+Fireworks, Perplexity, Ollama and LM Studio. Model availability is account-
+specific. Fetch Models is optional; manual model entry is always supported.
 
-WHAT CHANGED FROM V1
+RESILIENCE AND DIAGNOSTICS
+-------------------------
+* Shared builder for designs, chats and minimal "Say OK" five-token pings.
+* Up to three retries after HTTP 429/503, exponential backoff plus jitter.
+  Retry-After seconds/HTTP dates are respected. A wait above 120 seconds is
+  surfaced instead of retrying early; resolve quota or retry later.
+* Every AI request, including tests/model discovery, is serialized through a
+  shared gate. Configurable cooldown defaults to 3 seconds; increase it for
+  restrictive free tiers. A provider's exhausted quota cannot be fixed locally.
+* Expand Request diagnostics for exact status, masked requested URL and raw
+  provider response (redacted; bounded to 16,000 error-body characters).
+* requests.Session(trust_env=True) uses environment/Windows system proxy
+  discovery. TLS verification remains enabled; redirects never forward keys.
+  VPN/firewall/certificate policies may still block access. Configure approved
+  system proxies/CA trust; do not disable TLS verification.
+* 404 is not retried: an invalid/unavailable model or wrong service root must
+  be corrected. 429/503 may still persist after retries; no success is invented.
+
+STRICT TOKEN OPTIMIZATION
+-------------------------
+Designs query only selected-target context (up to 3 matching target summaries),
+4 PK-relevant linker summaries and 4 application-relevant chelator summaries.
+No complete database tables, large SMILES, descriptors or full rationale dumps
+are injected. Chat uses at most three concise candidate summaries.
+
+Wire output uses compact JSON keys. Per-task completion limits:
+  design 6000; database 2200; conversational chat 1800; connection test 5.
+The configured global limit may lower these limits. Design batches are 1–10
+candidates; smaller batches reduce truncation and cost. Incomplete responses
+are reported, not accepted/cached as complete scientific output.
+
+History keeps four recent exchanges, with older user intents in an extractive
+2-sentence rolling summary. Oversized individual messages are visibly clipped;
+the complete prompt has a hard 20 KB UTF-8 budget and fails before sending if
+it cannot fit. Summarization itself never incurs another model request.
+
+Token badges in chat and status bar use exact provider-reported prompt and
+completion counts. Session total excludes local cache hits; missing counts
+are shown as unreported, not guessed. Gemini thinking and Anthropic cache
+input counters are included when reported. Failed calls can incur unreported
+provider billing: the UI does not claim to be an invoice or quota meter.
+
+Use Cached reuses an identical endpoint/model/context request. Force Regenerate
+bypasses both research and AI cache reads and refreshes the result cache.
+Structured design reruns do not inject previous design history, so identical
+form reruns really can hit cache. Contextual chat requests intentionally change
+when conversation history changes.
+
+SQLite cache: %APPDATA%\DrugDesign\ai_cache.sqlite3
+  AI TTL 7 days; search TTL 24 hours; at most 250 responses combined.
+  Keys are SHA-256 hashes; plaintext prompts and credentials are not stored.
+  Scientific responses/abstracts ARE stored locally unencrypted. Clear Cache
+  in Settings removes these records. Consider proprietary-data policies.
+
+LIVE SCIENTIFIC AND WEB SEARCH
+------------------------------
+Both tabs have Enable Web & Literature Search and Search Only (no AI tokens).
+PubMed E-utilities and Europe PMC require no key. General web defaults to a
+zero-key DuckDuckGo HTML search. Settings optionally supports Tavily, Serper
+or Brave with a separately encrypted search key. General search engines may
+rate-limit or present bot challenges; partial failures are shown explicitly.
+Search snippets/metadata are not proof of a chemical or therapeutic claim.
+
+Only 3–5 deduplicated sources are retained for model context, bounded to
+2800 UTF-8 bytes of titles/key abstract excerpts (roughly 600–800 English
+model tokens, tokenizer-dependent). Actual counts come from provider usage.
+Source URLs/IDs and backend failures are displayed. These excerpts are
+truncations of real retrieved abstracts/snippets, not fabricated summaries;
+sequence motifs may be visible when present in the retrieved abstract, but
+full-text methods/supporting data are not automatically extracted.
+
+DESIGN: RESEARCH FIRST, THEN PROPOSE
+-----------------------------------
+Select cancer, subtype, explicit receptor or AI Auto-Select, and constraints.
+With search enabled, the structured studio requires retrieved PMID-bearing
+literature before calling AI; if a subtype query is too narrow it broadens
+to the target/pharmacophore. No retrieved evidence means no billed design
+request. Disable search only for explicitly unverified, offline-evidence AI
+work (an AI endpoint is still required; no local generator exists).
+
+AI must describe the peptide/full construct, parent scaffold, specific
+changes, literature inspiration, biochemical rationale, chelator/isotope,
+uncertainties and exact retrieved source IDs. Unknown IDs are rejected.
+Local checks reject unchanged normalized reference/parent notation and known
+clinical labels (e.g. c(RGDfK), Pentixafor, RM2, TATE). These are conservative
+text checks, not a novelty, patent, stereochemical-identity or efficacy proof.
+Predicted improvements remain hypotheses requiring experiments.
+
+Design Chat uses the same source/originality/chemistry verifier for structured
+refinements. Ask explanatory questions or request candidate modifications.
+Source IDs verify that papers were retrieved, NOT that a paper supports every
+AI interpretation. Always inspect the original publication independently.
+
+DATABASE EXPANSION
+------------------
+Select the destination table, ask the Database Assistant, review the preview,
+then approve insertion. Each entry must cite actually retrieved source IDs.
+Chemical entries also need a PubChem name lookup matching the proposed SMILES
+through RDKit canonical isomeric identity. Unknown compounds or mismatches are
+rejected, not filled with guessed structures. Modified preview chemistry is
+rechecked before insertion. Additions are atomic (all or none).
+
+If a compound has no PubChem record, assistant insertion cannot certify its
+identity. Use explicit expert review/manual CRUD rather than claiming an
+independent match. With search disabled, the assistant can explain but cannot
+add entries. Source interpretation still needs human scientific review.
+
+LOCAL CHEMISTRY / UI
 --------------------
-* Removed the local heuristic/random sequence generator and composite affinity,
-  stability and PK scores. Designs now require a configured AI endpoint/model.
-  Failed API calls never fall back to local candidate generation or filler.
-* Dynamic Target Receptor / Biomarker selection, Auto-Select and Custom Target.
-* Structured scientific JSON proposals, full biochemical rationale, scaffolds,
-  literature references, modification/linker/chelator/isotope explanations.
-* Integrated Design Chat includes form constraints and prior candidates.
-  Conversational design/refinement JSON passes the same local validation.
-* Database Assistant proposes structured entries. Editable preview plus explicit
-  approval is required. Allowed-field checks, RDKit validation and atomic
-  all-or-nothing insertion protect the SQLite database.
-* Database columns are interactive/resizable, use pixel scrolling, sensible
-  initial widths and complete cell tooltips. The collapsible Detail Inspector
-  shows every field and includes 2D and 3D views.
-* Fixed recursive language-combo signals that could hang theme/language
-  changes. Retranslation preserves page identities, form state and selections;
-  it never reloads SQLite or reconstructs the widget tree. English/Persian
-  layout switching uses LTR/RTL and Segoe UI/Vazirmatn fonts. Scientific terms
-  and some assistant/administrative labels remain English in Persian mode.
-* Cached light.qss/dark.qss, slate/teal styling, SVG sidebar icons, molecular
-  helix logo, title-bar/About icon and embedded Windows executable icon.
-* Background QThreadPool workers for provider requests, initial database seed,
-  queries, CRUD, imports/exports, descriptors, RDKit 2D drawing and 3D embedding.
-  Stale structure/database results are discarded. Closing waits asynchronously
-  for finite background requests instead of destroying active Qt receivers.
+RDKit validates SMILES and computes structure-based descriptors. Biopython
+computes pI, charge pH 7.4, GRAVY and instability for exact standard linear
+free-terminal peptides. Unsupported modified/cyclic/conjugate values stay null
+rather than using misleading projections. Valence sanitation does not prove
+sequence-to-structure identity, receptor specificity or clinical suitability.
+3D ETKDG/MMFF/UFF conformers are illustrations, not docking/bound-state proof;
+interactive rendering requires a working OpenGL driver.
 
-SUPPORTED PROVIDERS
--------------------
-OpenAI, Anthropic (native Messages), Google Gemini (native generateContent),
-OpenRouter, DeepSeek, Groq, Together AI, Mistral, xAI, Fireworks AI, Perplexity,
-Ollama, LM Studio and any Custom OpenAI-compatible chat endpoint.
+Database columns remain resizable, with complete tooltips and a collapsible
+record/2D/3D inspector. Cached light/dark QSS and signal-guarded EN/FA RTL
+switching retain page widgets. Some scientific/admin text remains English.
+Network, database, search, validation and structure jobs run off the GUI thread.
+Closing waits asynchronously for finite worker requests to finish.
 
-The OpenAI-compatible Base URL normally ends in /v1 (not /chat/completions).
-For Anthropic use https://api.anthropic.com/v1 and for Gemini use
-https://generativelanguage.googleapis.com/v1beta. Presets supply editable
-example models, not a guarantee of availability. Each provider/account may
-have different model access, quotas, token limits or extra API requirements.
+SECURITY / PRIVACY
+------------------
+Windows credentials, custom headers and optional search key use account-bound
+DPAPI encryption in ai_settings.json. Non-Windows secrets are session-only.
+Search queries go to the chosen public research/search services. Selected
+context and excerpts go to the configured AI endpoint. Never submit patient
+identifiers or confidential compounds without institutional authorization.
+Endpoint/model availability, third-party factual accuracy and global novelty
+cannot be guaranteed by this application. RESEARCH USE ONLY.
 
-Custom provider name, Base URL, masked key with show toggle, editable model
-combo, model discovery, JSON HTTP headers, temperature, max tokens and timeout
-are supported. Connection testing reports status and latency in the background.
-Discovery may not be offered by a provider; enter a model manually instead.
-Remote endpoints require HTTPS. HTTP is allowed only for loopback local servers.
-Redirects are refused to avoid forwarding credentials to another origin.
+SOURCE / BUILD / VERIFICATION
+----------------------------
+main.py --selftest: packaged local smoke report at
+%APPDATA%\DrugDesign\drugdesign_selftest.log
+scripts/check_live_research.py: separate real-network PubMed/Europe PMC/DDG
+acceptance probe; it never substitutes fixtures for live results.
 
-On your Windows desktop, localhost refers to your own local Ollama/LM Studio
-server. Those servers and their model weights are not bundled in this download.
+Core modules:
+  ai_client.py       normalized protocol builders, secure settings, cache/usage
+  network.py         proxies, bounded HTTP, retries, cooldowns, redaction
+  token_engine.py    compact context/history, SQLite cache, token ledger
+  literature.py      live search, source IDs, PubChem chemical identity
+  engine.py          research-first original proposal and local verification
+  research.py        evidence-gated database/design chat workflows
+  ui/ai_widgets.py   expandable diagnostics and live token badges
 
-SCIENTIFIC VALIDATION AND IMPORTANT LIMITS
------------------------------------------
-This software proposes research hypotheses, NOT experimentally validated drugs,
-clinical recommendations or proof of receptor binding. An AI requirement does
-not guarantee scientific correctness. No browsing/retrieval tool is built into
-these assistants. AI references may be wrong and MUST be checked independently.
+Python 3.11:
+  pip install -r requirements.txt pytest pyinstaller
+  python -m pytest tests -q
+  python main.py
+  pyinstaller --noconfirm DrugDesign.spec
 
-* RDKit parses/sanitizes AI SMILES, rejects disconnected/oversized constructs,
-  and computes structure-based MW, formula, logP and related descriptors.
-* For exact standard, linear, unmodified, free-terminal peptide sequences,
-  RDKit builds the molecule locally and Biopython computes pI, net charge at
-  pH 7.4, GRAVY and instability index. A conflicting supplied SMILES is rejected.
-* For modified, cyclic, D/nonstandard or conjugated peptides, generic standard
-  ProtParam estimates are NOT presented as exact values: unsupported pI/charge/
-  GRAVY/instability fields are null and the reason is displayed. Reliable MW
-  requires a complete valid SMILES. No guessed or fabricated numbers fill gaps.
-* RDKit sanitation does NOT prove an AI SMILES matches its declared modified
-  sequence, stereochemistry, conjugation attachment site, metal coordination,
-  receptor pharmacology or chelator/isotope compatibility. Expert review is
-  mandatory. Modified-construct length constraints may need manual checking.
-* 3D uses seeded ETKDG and MMFF/UFF relaxation; it is an illustrative conformer,
-  not docking, a bound pose or an ensemble. Embedding is bounded and limited to
-  500 heavy atoms. The interactive viewer requires a working OpenGL driver.
-* Invalid candidates are rejected, with reasons. Fewer candidates than requested
-  may be returned. The application never pads the list to simulate success.
-
-PRIVACY AND STORAGE
--------------------
-Your selected design form, relevant curated target/linker/chelator data and chat
-context are sent to the endpoint you configure. Follow your institution's data
-policies; do not send confidential patient data or unauthorized compounds.
-
-Windows writable data: %APPDATA%\DrugDesign\
-  drugdesign.db       persistent SQLite records (v1 databases reused)
-  ai_settings.json    provider configuration and DPAPI-encrypted secrets
-  ui_prefs.json       appearance preferences
-
-API keys AND custom headers are encrypted using Windows DPAPI for your Windows
-account. They are not portable to another user account. On non-Windows source
-runs credentials are session-only and never persisted as plaintext. Legacy v1
-plaintext API keys are migrated when settings load. Chats are in-memory only;
-export design reports explicitly if you want to keep proposals.
-
-EXPORTS
--------
-JSON, CSV, SDF (available validated structures only), HTML and PDF. Reports
-include rationale, computed descriptors and scientific limitations. SDF fails
-clearly if no valid structures exist. No fabricated ranking scores are emitted.
-
-SOURCE / VERIFICATION
----------------------
-Python 3.11 + PySide6 + RDKit + Biopython + SQLite + pyqtgraph/OpenGL + ReportLab.
-main.py                         app entry and --selftest
-DrugDesign.spec                 one-file Windows packaging with custom icon
-.github/workflows/windows-build.yml
-                                Windows tests, build and packaged smoke test
-
-drugdesign/ai_client.py          native/compatible protocols and DPAPI storage
-drugdesign/engine.py             strict AI JSON contract and local verification
-drugdesign/db.py                 curated seed, CRUD and approved batch insertion
-drugdesign/ui/workers.py         retained workers and queued GUI-thread callbacks
-drugdesign/ui/chat_panel.py      collapsible context-aware conversations
-drugdesign/ui/page_design.py     form, target catalog, proposals and exports
-drugdesign/ui/page_databases.py  interactive tables, inspector, assistant preview
-drugdesign/ui/pages_misc.py      provider configuration, overview and About
-drugdesign/ui/structure_view.py  asynchronous RDKit 2D/3D calculations
-drugdesign/assets/               logo.svg, DrugDesign.ico, icons, cached QSS
-
-Development:
-  python -m venv .venv
-  .venv\Scripts\pip install -r requirements.txt pytest pyinstaller
-  .venv\Scripts\python -m pytest tests -q
-  .venv\Scripts\python main.py
-  .venv\Scripts\pyinstaller --noconfirm DrugDesign.spec
-  dist\DrugDesign.exe --selftest
-
-Self-test log: %APPDATA%\DrugDesign\drugdesign_selftest.log
-Tests use explicitly labeled transport fixtures, never production fallback data.
-Local HTTP tests cover compatible, Anthropic and Gemini request formats. Without
-provider credentials, live commercial-provider correctness is NOT claimed.
-GPU interaction, screen readers, real high-DPI monitors and all third-party
-provider/account combinations need additional machine-specific acceptance tests.
+PyInstaller builds DrugDesign.exe with the custom icon; Drive delivery names
+it DrugDesign_v3.exe. Source, README and validation report accompany the build.
+No production fallback sequences, credentials or fabricated evidence are bundled.

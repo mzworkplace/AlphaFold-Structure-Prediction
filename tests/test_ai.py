@@ -25,7 +25,7 @@ def endpoint():
 @pytest.mark.parametrize('provider',['custom','ollama','openai','anthropic','gemini'])
 def test_protocols(endpoint,provider):
     base,seen=endpoint
-    s={**ai.DEFAULT_SETTINGS,'enabled':True,'base_url':base,'provider':provider,'model':'fixture-model','api_key':'fixture','custom_headers':{'X-Test':'present'}}
+    s={**ai.DEFAULT_SETTINGS,'enabled':True,'base_url':base,'provider':provider,'model':'fixture-model','api_key':'fixture','custom_headers':{'X-Test':'present'},'cooldown_seconds':0,'use_cache':False}
     assert ai.chat([{'role':'system','content':'test'},{'role':'user','content':'ping'}],s)=='OK'
     assert seen[0][1]['X-Test']=='present'
     assert seen[0][2]

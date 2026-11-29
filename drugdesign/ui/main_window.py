@@ -19,6 +19,7 @@ from ..i18n import get_language, set_language, tr
 from ..resources import user_data_dir
 from ..theme import THEMES, apply_theme
 from .page_databases import DatabasePage
+from .ai_widgets import TokenBadge
 from .page_design import DesignPage
 from .pages_misc import AboutPage, OverviewPage, SettingsPage
 
@@ -139,6 +140,8 @@ class MainWindow(QMainWindow):
         set_language(lang if lang in ("en", "fa") else "en")
         self.retranslate()
         self.navigate(0)
+        self.token_badge=TokenBadge()
+        self.statusBar().addPermanentWidget(self.token_badge,1)
         self.ready = True
 
     # ------------------------------------------------------------ nav

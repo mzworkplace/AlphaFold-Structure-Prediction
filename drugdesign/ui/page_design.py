@@ -11,6 +11,9 @@ from .. import ai_client,exporters
 from ..i18n import get_language
 from .workers import Tasks,Busy,database_job
 from .chat_panel import ChatPanel
+from .ai_widgets import DiagnosticsBox
+from .. import research,literature
+from ..token_engine import compact,clip
 from .structure_view import Structure2DView,Structure3DView
 
 class DesignPage(QWidget):
@@ -47,7 +50,7 @@ class DesignPage(QWidget):
         self.stability = self.combo(['High Metabolic Stability','Standard Stability'])
         self.half_life = self.combo(['Long Half-Life','Short Half-Life'])
         self.length = QSpinBox(); self.length.setRange(0,200); self.length.setSpecialValueText('AI optimal')
-        self.n_cand = QSpinBox(); self.n_cand.setRange(1,30); self.n_cand.setValue(5)
+        self.n_cand = QSpinBox(); self.n_cand.setRange(1,10); self.n_cand.setValue(5)
         self.instructions = QLineEdit(); self.instructions.setPlaceholderText('Constraints, refinements, modifications…')
         for en,fa,w in [('Cancer','سرطان',self.cancer),('Subtype','زیرنوع',self.subtype),
             ('Target Receptor / Biomarker','گیرنده هدف / نشانگر',self.target),('Custom Target','هدف سفارشی',self.custom_target),
@@ -56,8 +59,12 @@ class DesignPage(QWidget):
             ('PK Half-Life Goal','هدف نیمه‌عمر',self.half_life),('Sequence Length','طول توالی',self.length),
             ('Number of Candidates','تعداد پیشنهادها',self.n_cand),('AI instructions','دستور به هوش مصنوعی',self.instructions)]:
             label=QLabel(en); label.setWordWrap(True); form.addRow(label,w); self.labels.append((label,en,fa))
+        self.instructions.setMaxLength(1000)
         self.generate = QPushButton('Generate with AI'); self.generate.setObjectName('PrimaryBtn'); self.generate.setEnabled(False)
         form.addRow(self.generate)
+        self.force_generate=QPushButton('Force Regenerate Design')
+        self.force_generate.clicked.connect(lambda:self.run_design(force=True));form.addRow(self.force_generate)
+        self.diagnostics=DiagnosticsBox();form.addRow(self.diagnostics)
         self.status=QLabel(); self.status.setWordWrap(True); form.addRow(self.status)
         self.busy=Busy(); form.addRow(self.busy)
         scroll.setWidget(form_body); split.addWidget(scroll)
@@ -75,6 +82,7 @@ class DesignPage(QWidget):
         self.rationale=QTextBrowser(); self.view2d=Structure2DView(); self.view3d=Structure3DView()
         tabs.addTab(self.rationale,'Rationale & local verification'); tabs.addTab(self.view2d,'2D'); tabs.addTab(self.view3d,'3D conformer')
         self.chat=ChatPanel('AI Design Chat · discuss or refine candidates',self._chat_context,self._chat_proposals)
+        self.chat.runner=self._run_chat
         lay.addWidget(self.chat)
         ex=QHBoxLayout(); lay.addLayout(ex)
         for fmt in ('json','csv','sdf','html','pdf'):
@@ -133,19 +141,23 @@ class DesignPage(QWidget):
         return DesignRequest(cancer=self.cancer.currentText(),subtype=self.subtype.currentText(),
             target=target,application=self.application.currentText(),construct=self.construct.currentText(),
             mechanism=self.mechanism.currentText(),stability=self.stability.currentText(),half_life=self.half_life.currentText(),
-            length=self.length.value() or None,n_candidates=self.n_cand.value(),instructions=self.instructions.text())
+            length=self.length.value() or None,n_candidates=self.n_cand.value(),instructions=self.instructions.text(),
+            search_enabled=self.chat.search_toggle.isChecked(),use_cache=self.chat.use_cache.isChecked())
 
     def _availability(self):
         ok=ai_client.configured()
         self.generate.setEnabled(ok and not self._busy and bool(self._catalog))
+        self.force_generate.setEnabled(ok and not self._busy and bool(self._catalog))
         if not ok and not self._busy:
             self.status.setText('AI required → Settings → AI Providers. Enable a provider and save your endpoint/model.')
 
-    def run_design(self):
+    def run_design(self,force=False):
         if self._busy: return
         try: req=self._current_request()
         except ValueError as exc: self._error(str(exc)); return
         if not ai_client.configured(): self._availability(); return
+        if force:req.use_cache=False
+        self.diagnostics.clear()
         self._request=req; self._busy=True; self.generate.setEnabled(False); self.busy.start('AI design + local chemistry verification…')
         settings=ai_client.load_settings()
         history=list(self.chat.history)
@@ -153,14 +165,14 @@ class DesignPage(QWidget):
 
     def _done(self,res):
         self._busy=False; self.busy.stop(); self.result=res; self._request=res['request']; self._availability()
-        self.status.setText(f"{len(res['candidates'])} proposals for review. "+' '.join(res['errors']))
-        self.chat.history.extend([{'role':'user','content':'Design request: '+json.dumps(asdict(res['request']))},
-                                  {'role':'assistant','content':res.get('raw_ai','')}])
-        self.chat.history=self.chat.history[-12:]
+        self.status.setText(('Cached · ' if res.get('cached') else '')+f"{len(res['candidates'])} proposals for review. "+' '.join(res['errors']))
+        if res.get('search_errors'):self.diagnostics.report('Partial search failures:\n'+'\n'.join(res['search_errors']))
+        self.chat.remember('Design request: '+compact(asdict(res['request'])),
+            compact([{'rank':c.rank,'target':c.receptor,'sequence':c.sequence,'scaffold':c.motif_name} for c in res['candidates']]))
         self._fill_table(res)
 
     def _error(self,text):
-        self._busy=False; self.busy.stop(); self.status.setText(text); self._availability()
+        self._busy=False; self.busy.stop(); self.status.setText("Request failed; expand diagnostics."); self.diagnostics.report(text); self._availability()
 
     def _fill_table(self,res):
         self.table.setRowCount(len(res['candidates']))
@@ -184,24 +196,26 @@ class DesignPage(QWidget):
 
     def _chat_context(self):
         self._chat_request=self._current_request()
-        req=asdict(self._chat_request)
-        candidates=[asdict(c) for c in self.result['candidates']] if self.result else []
-        return DESIGN_SYSTEM+' For explanatory questions answer prose. For design/refinement requests use the exact candidate JSON schema. Current form and prior candidates: '+json.dumps({'form':req,'candidates':candidates},ensure_ascii=False)
+        # Only three compact candidate summaries, never descriptors, structures or full rationales.
+        candidates=[{'rank':c.rank,'target':c.receptor,'seq':clip(c.sequence,240),'scaf':clip(c.motif_name,100)}
+                    for c in self.result['candidates'][:3]] if self.result else []
+        return compact({'request':asdict(self._chat_request),'candidates':candidates})
+
+    @staticmethod
+    def _run_chat(question,context,history,summary,settings,search,cache):
+        return research.design_chat(question,context,history,summary,settings,search_enabled=search,use_cache=cache)
 
     def _chat_proposals(self,obj):
-        if 'candidates' not in obj: return
-        req=getattr(self,'_chat_request',None) or self._current_request()
-        self.busy.start('Verifying AI chat proposals…'); self._busy=True
-        def verify():
-            rows=obj['candidates']
-            if not isinstance(rows,list) or len(rows)>req.n_candidates: raise ValueError('Invalid chat candidate count.')
-            cands=[validate_candidate(r,i+1,req) for i,r in enumerate(rows)]
-            return dict(request=req,candidates=cands,errors=[],weights={},targets=[],raw_ai=json.dumps(obj))
-        self.tasks.submit(verify,self._done,self._error)
+        if 'proposal' not in obj:return
+        req=DesignRequest(**obj['request'])
+        evidence=literature.SearchResult(**obj['evidence']) if obj.get('evidence') else None
+        self.busy.start('Verifying original AI proposals and retrieved citation IDs…');self._busy=True
+        text=json.dumps(obj['proposal'])
+        self.tasks.submit(lambda:database_job(self.path,lambda db:DesignEngine(db).validate_response(text,req,evidence=evidence)),self._done,self._error)
 
     def export(self,fmt):
         if not self.result: return
-        filename,_=QFileDialog.getSaveFileName(self,'Export research report',f'DrugDesign_v2.{fmt}',f'*.{fmt}')
+        filename,_=QFileDialog.getSaveFileName(self,'Export research report',f'DrugDesign_v3.{fmt}',f'*.{fmt}')
         if not filename:return
         res=self.result
         self.tasks.submit(lambda:getattr(exporters,'export_'+fmt)(res,filename),lambda p:self.status.setText('Exported: '+str(p)),self._error)

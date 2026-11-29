@@ -67,8 +67,9 @@ def main():
     from .resources import asset_path,user_data_dir
     from .descriptors import rdkit_smiles_descriptors
     _attach_console()
-    failures=[]
+    failures=[];checks=[]
     def check(name,fn):
+        checks.append(name)
         try:fn();_emit('PASS '+name)
         except Exception as exc:
             failures.append(name);_emit('FAIL '+name+': '+str(exc));_emit(traceback.format_exc())
@@ -98,6 +99,28 @@ def main():
             from .i18n import set_language,tr
             set_language('fa');assert tr('nav.design')!='nav.design';set_language('en')
         check('bundled QSS / icons / translation assets',assets)
+        def v3_transport():
+            s={**ai_client.DEFAULT_SETTINGS,'enabled':True,'api_key':'selftest-placeholder','provider':'gemini',
+               'model':'models/gemini-test','base_url':'https://generativelanguage.googleapis.com/v1beta/openai/'}
+            protocol,url,headers,payload=ai_client.build_request([{'role':'user','content':'Say OK'}],s,'ping')
+            assert protocol=='openai' and url.endswith('/v1beta/openai/chat/completions')
+            assert payload['model']=='gemini-test' and payload['max_tokens']==5
+            s['base_url']='https://generativelanguage.googleapis.com/v1beta/'
+            protocol,url,headers,payload=ai_client.build_request([{'role':'user','content':'Say OK'}],s,'ping')
+            assert protocol=='gemini' and '/models/gemini-test:generateContent?' in url
+            assert 'Authorization' not in headers and payload['generationConfig']['maxOutputTokens']==5
+        check('v3 Gemini native/compatible normalization + shared five-token ping',v3_transport)
+        def v3_tokens():
+            from .token_engine import ResponseCache,UsageLedger
+            from .engine import compact_context
+            import json
+            context=compact_context(db,DesignRequest('Breast Cancer','Triple-Negative (TNBC)',target='CXCR4'))
+            assert len(context['linkers'])<=4 and len(context['chelators'])<=4
+            assert len(json.dumps(context).encode())<6000
+            cache=ResponseCache(Path(td)/'cache.db');cache.put('fixture',{'text':'storage-check'})
+            assert cache.get('fixture')['text']=='storage-check';cache.clear();assert cache.get('fixture') is None
+            usage=UsageLedger();usage.record(7,2);usage.record(0,0,True);assert usage.prompt+usage.completion==9
+        check('v3 context limits / SQLite cache / reported usage accounting',v3_tokens)
         db.close()
         os.environ.setdefault('QT_QPA_PLATFORM','offscreen')
         from PySide6.QtWidgets import QApplication,QHeaderView,QAbstractItemView
@@ -157,6 +180,10 @@ def main():
             assert win.design.target.currentText()=='CXCR4'
             assert win.settings.ai_provider.findText('custom')>=0
             assert win.settings.ai_model.isEditable()
+            assert win.design.chat.search_toggle.isChecked() and win.databases.chat.search_toggle.isChecked()
+            assert win.settings.protocol.findText('gemini')>=0
+            assert win.design.chat.force.text()=='Force Regenerate'
+            assert 'Session' in win.token_badge.text()
         check('target selector / integrated chat / custom provider controls',controls)
         def responsiveness():
             ticks=[];done=[]
@@ -175,13 +202,13 @@ def main():
         # Capture actual Qt UI for artifact review; no fabricated application screenshot.
         try:
             win.navigate(1);app.processEvents()
-            win.grab().save(str(Path(user_data_dir())/'DrugDesign_v2_studio.png'))
+            win.grab().save(str(Path(user_data_dir())/'DrugDesign_v3_studio.png'))
             win.navigate(2);app.processEvents()
-            win.grab().save(str(Path(user_data_dir())/'DrugDesign_v2_databases.png'))
+            win.grab().save(str(Path(user_data_dir())/'DrugDesign_v3_databases.png'))
         except Exception:pass
         wait_until(lambda:POOL.activeThreadCount()==0)
         app.processEvents();win.close();app.processEvents()
-    _emit(f'RESULT {9-len(failures)}/9 checks passed')
+    _emit(f'RESULT {len(checks)-len(failures)}/{len(checks)} checks passed')
     _write_log()
     return 1 if failures else 0
 

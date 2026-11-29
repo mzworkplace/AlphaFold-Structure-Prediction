@@ -6,7 +6,7 @@ from drugdesign import ai_client
 from drugdesign.engine import DesignEngine,DesignRequest,validate_candidate
 
 def request(**kwargs):
-    return DesignRequest('Breast Cancer','Triple-Negative (TNBC)',construct='Bare Peptide Only',target='CXCR4',n_candidates=1,**kwargs)
+    return DesignRequest('Breast Cancer','Triple-Negative (TNBC)',construct='Bare Peptide Only',target='CXCR4',n_candidates=1,search_enabled=False,**kwargs)
 
 def test_requires_provider(db):
     with pytest.raises(ValueError,match='AI required'):
@@ -21,13 +21,13 @@ def test_standard_descriptors(design_result):
     assert not c.scores
 
 def test_no_filler(db,proposal,monkeypatch):
-    monkeypatch.setattr(ai_client,'chat',lambda *a:json.dumps({'candidates':[proposal],'errors':[]}))
+    monkeypatch.setattr(ai_client,'chat',lambda *a,**kw:json.dumps({'candidates':[proposal],'errors':[]}))
     req=replace(request(),n_candidates=5)
     result=DesignEngine(db).design(req,{**ai_client.DEFAULT_SETTINGS,'enabled':True,'api_key':'test'})
     assert len(result['candidates'])==1 and '1/5' in result['errors'][-1]
 
 def test_no_fallback_on_network_error(db,monkeypatch):
-    def fail(*a):raise ValueError('provider offline')
+    def fail(*a,**kw):raise ValueError('provider offline')
     monkeypatch.setattr(ai_client,'chat',fail)
     with pytest.raises(ValueError,match='offline'):
         DesignEngine(db).design(request(),{**ai_client.DEFAULT_SETTINGS,'enabled':True,'api_key':'test'})

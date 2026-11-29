@@ -9,6 +9,8 @@ from .. import ai_client,__version__
 from ..i18n import available_languages,get_language,set_language
 from ..resources import user_data_dir,asset_path
 from .workers import Tasks,Busy,database_job
+from .ai_widgets import DiagnosticsBox
+from ..token_engine import ResponseCache
 
 class OverviewPage(QWidget):
     def __init__(self,db,parent=None):
@@ -57,12 +59,19 @@ class SettingsPage(QWidget):
         self.ai_model=QComboBox(); self.ai_model.setEditable(True)
         self.headers=QPlainTextEdit('{}'); self.headers.setMaximumHeight(90)
         self.temp=QDoubleSpinBox(); self.temp.setRange(0,2); self.temp.setSingleStep(.1)
-        self.tokens=QSpinBox(); self.tokens.setRange(64,65536)
+        self.tokens=QSpinBox(); self.tokens.setRange(5,12000)
         self.timeout=QSpinBox(); self.timeout.setRange(5,180); self.timeout.setSuffix(' s')
+        self.protocol=QComboBox();self.protocol.addItems(['auto','openai','gemini','anthropic'])
+        self.cooldown=QDoubleSpinBox();self.cooldown.setRange(0,120);self.cooldown.setSuffix(' s')
+        self.retries=QSpinBox();self.retries.setRange(0,3)
+        self.web_provider=QComboBox();self.web_provider.addItems(['duckduckgo','tavily','serper','brave','none'])
+        self.web_key=QLineEdit();self.web_key.setEchoMode(QLineEdit.Password)
         self.labels=[]
         for en,fa,w in [('Preset / protocol','سرویس / پروتکل',self.ai_provider),('Provider Name','نام سرویس',self.provider_name),
             ('Base URL','نشانی پایه',self.ai_base),('API Key','کلید API',self.ai_key),('Model ID','شناسه مدل',self.ai_model),
-            ('Custom HTTP Headers (JSON)','هدرهای HTTP (JSON)',self.headers),('Temperature','دما',self.temp),('Max Tokens','حداکثر توکن',self.tokens),('Timeout','مهلت',self.timeout)]:
+            ('Custom HTTP Headers (JSON)','هدرهای HTTP (JSON)',self.headers),('Temperature','دما',self.temp),('Max Tokens','حداکثر توکن',self.tokens),('Timeout','مهلت',self.timeout),('Wire protocol','پروتکل API',self.protocol),
+            ('Request cooldown','فاصله درخواست',self.cooldown),('429/503 retries','تلاش مجدد',self.retries),
+            ('Web search backend','جستجوی وب',self.web_provider),('Optional search API key','کلید جستجو',self.web_key)]:
             l=QLabel(en);form.addRow(l,w);self.labels.append((l,en,fa))
         show=QCheckBox('Show API key'); show.toggled.connect(lambda on:self.ai_key.setEchoMode(QLineEdit.Normal if on else QLineEdit.Password)); form.addRow(show)
         self.fetch=QPushButton('Fetch Available Models'); self.ai_test=QPushButton('Test Connection'); self.ai_save=QPushButton('Save Provider')
@@ -70,6 +79,12 @@ class SettingsPage(QWidget):
         for b in (self.fetch,self.ai_test,self.ai_save):form.addRow(b)
         self.busy=Busy(); form.addRow(self.busy)
         self.ai_status=QLabel();self.ai_status.setWordWrap(True);form.addRow(self.ai_status)
+        self.diagnostics=DiagnosticsBox();form.addRow(self.diagnostics)
+        clear_cache=QPushButton('Clear local AI / literature response cache')
+        clear_cache.clicked.connect(lambda:self.tasks.submit(lambda:ResponseCache().clear(),lambda _:self.ai_status.setText('Local cache cleared.'),self._settings_error))
+        form.addRow(clear_cache)
+        policy=QLabel('Task caps: design 6000, database 2200, chat 1800, connection ping 5 completion tokens. Prompts are limited to 20 KB; literature excerpts to 2800 bytes. Session counters use provider-reported usage only. Search cache expires after 24 h; AI cache after 7 days. Cached scientific responses are stored locally unencrypted; Clear Cache removes them. Windows/environment proxies are detected automatically; TLS verification stays enabled.')
+        policy.setWordWrap(True);form.addRow(policy)
         info=QLabel('Credentials and custom headers are encrypted with Windows DPAPI for your Windows account. On other operating systems secrets are session-only. HTTPS is required except for loopback local providers. Preset model IDs are editable examples; availability depends on your account. Model discovery is provider-dependent; manual entry always works.')
         info.setWordWrap(True);lay.addWidget(info);lay.addStretch()
         self.ai_provider.currentTextChanged.connect(self._provider_defaults)
@@ -85,6 +100,7 @@ class SettingsPage(QWidget):
         d=ai_client.PROVIDER_DEFAULTS.get(name,{})
         self.ai_base.setText(d.get('base_url',''));self.ai_model.setCurrentText(d.get('model',''))
         self.provider_name.setText(name)
+        self.protocol.setCurrentText('auto')
     def _load_ai(self):
         s=ai_client.load_settings()
         blocker=QSignalBlocker(self.ai_provider)
@@ -95,23 +111,34 @@ class SettingsPage(QWidget):
         self.ai_base.setText(s.get('base_url') or d.get('base_url',''));self.ai_model.setCurrentText(s.get('model') or d.get('model',''))
         self.ai_key.setText(s.get('api_key',''));self.provider_name.setText(s.get('provider_name',''))
         self.headers.setPlainText(json.dumps(s.get('custom_headers') or {},indent=2));self.temp.setValue(float(s.get('temperature',.3)))
-        self.tokens.setValue(int(s.get('max_tokens',8192)));self.timeout.setValue(int(s.get('timeout_seconds',120)))
+        self.tokens.setValue(min(12000,int(s.get('max_tokens',6000))));self.timeout.setValue(int(s.get('timeout_seconds',45)))
+        self.protocol.setCurrentText(s.get('protocol','auto'));self.cooldown.setValue(float(s.get('cooldown_seconds',3)))
+        self.retries.setValue(int(s.get('max_retries',3)));self.web_provider.setCurrentText(s.get('web_provider','duckduckgo'))
+        self.web_key.setText(s.get('web_api_key',''))
     def _collect(self):
         return dict(enabled=self.ai_enabled.isChecked(),provider=self.ai_provider.currentText(),provider_name=self.provider_name.text().strip(),
             base_url=self.ai_base.text().strip(),model=self.ai_model.currentText().strip(),api_key=self.ai_key.text().strip(),
-            custom_headers=json.loads(self.headers.toPlainText() or '{}'),temperature=self.temp.value(),max_tokens=self.tokens.value(),timeout_seconds=self.timeout.value())
+            custom_headers=json.loads(self.headers.toPlainText() or '{}'),temperature=self.temp.value(),max_tokens=self.tokens.value(),timeout_seconds=self.timeout.value(),
+            protocol=self.protocol.currentText(),cooldown_seconds=self.cooldown.value(),max_retries=self.retries.value(),
+            web_provider=self.web_provider.currentText(),web_api_key=self.web_key.text().strip())
     def _save(self):
         try:ai_client.save_settings(self._collect());self.ai_status.setText('Saved securely. AI generation is now available when enabled.')
         except Exception as e:self.ai_status.setText(str(e))
+    def _settings_error(self,message):
+        self.ai_status.setText('Request failed; expand diagnostics.');self.diagnostics.report(message)
     def _request(self,fn,done):
         try:s=self._collect();ai_client._validate(s)
-        except Exception as e:self.ai_status.setText(str(e));return
+        except Exception as e:self._settings_error(str(e));return
+        self.diagnostics.clear()
         self.ai_test.setEnabled(False);self.fetch.setEnabled(False);self.busy.start('Connecting to provider…')
-        self.tasks.submit(lambda:fn(s),lambda v:self._finish(done,v),lambda e:self._finish(self.ai_status.setText,e))
+        self.tasks.submit(lambda:fn(s),lambda v:self._finish(done,v),lambda e:self._finish(self._settings_error,e))
     def _finish(self,callback,result):
         self.busy.stop();self.ai_test.setEnabled(True);self.fetch.setEnabled(True);callback(result)
     def _test(self):
-        self._request(ai_client.test_connection,lambda r:self.ai_status.setText(('✓ ' if r[0] else '✗ ')+r[1]))
+        def done(result):
+            if result[0]:self.ai_status.setText('✓ '+result[1])
+            else:self._settings_error(result[1])
+        self._request(ai_client.test_connection,done)
     def _fetch(self):
         def done(models):
             old=self.ai_model.currentText();self.ai_model.clear();self.ai_model.addItems(models);self.ai_model.setCurrentText(old)

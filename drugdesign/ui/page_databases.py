@@ -68,6 +68,9 @@ from PySide6.QtCore import QTimer
 from PySide6.QtWidgets import QSplitter,QGroupBox,QTextBrowser,QTabWidget,QPlainTextEdit,QAbstractItemView
 from .workers import Tasks,Busy,database_job
 from .chat_panel import ChatPanel
+from .. import research
+from ..token_engine import compact
+from .. import literature
 from .structure_view import Structure2DView,Structure3DView
 from ..i18n import get_language
 
@@ -102,6 +105,7 @@ class DatabasePage(QWidget):
             ('Export JSON',lambda:self.export_rows('json')),('Export CSV',lambda:self.export_rows('csv'))]:
             b=QPushButton(label); b.clicked.connect(callback); buttons.addWidget(b)
         self.chat=ChatPanel('AI Database Assistant · research & propose entries',self._context,self._preview)
+        self.chat.runner=self._run_chat
         root.addWidget(self.chat)
         self.preview=QGroupBox('Preview & Add to Database · verify citations and edit JSON before approving')
         pl=QVBoxLayout(self.preview); self.proposal=QPlainTextEdit(); self.proposal.setMaximumHeight(160); pl.addWidget(self.proposal)
@@ -216,18 +220,15 @@ class DatabasePage(QWidget):
         self._write(work)
 
     def _context(self):
-        schema={t:[c[0] for c in meta['columns'] if c[0]!='id'] for t,meta in TABLES.items()}
-        return ('You are a cautious literature-oriented database curator. No web browsing tool is available; '
-            'do not claim live research. Never invent SMILES or citations. Explain uncertainties. '
-            'For adding records return ONLY JSON {"table": "...", "entries": [{...}]}. '
-            'Use exactly one supported table and fields from schema. Every entry requires provenance and '
-            'uncertainties in notes (or reference_notes for cancers). Chemical entries require complete valid SMILES. '
-            'For cyclic target motifs use cancers table motif_sequence, motif_smiles and reference_notes. '
-            'User reviews all proposals before insertion; never execute SQL. Schema: '+json.dumps(schema)+
-            '\nSelected table: '+self.current_table)
+        return self.current_table
+
+    @staticmethod
+    def _run_chat(question,context,history,summary,settings,search,cache):
+        return research.database_chat(question,context,history,summary,settings,search_enabled=search,use_cache=cache)
 
     def _preview(self,obj):
         if 'entries' not in obj:return
+        self._approved_evidence=self.chat.last_answer.sources if self.chat.last_answer else []
         self.proposal.setPlainText(json.dumps(obj,ensure_ascii=False,indent=2)); self.preview.show()
 
     def _approve(self):
@@ -237,7 +238,17 @@ class DatabasePage(QWidget):
         except (ValueError,KeyError,TypeError) as e:self._error(str(e));return
         if QMessageBox.question(self,'Approve scientific records',
             'Have you verified the citations, structures and scientific claims? Add all entries atomically?')!=QMessageBox.Yes:return
-        self._write(lambda db:db.insert_batch(table,rows),lambda _:self.preview.hide())
+        sources=list(getattr(self,'_approved_evidence',[]))
+        def verify_and_insert(db):
+            if not sources:raise ValueError('Retrieved provenance is required. Run the Database Assistant with search enabled.')
+            for row in rows:
+                notes=row.get('notes') or row.get('reference_notes','')
+                if not any(source['id'] in notes and source['url'] in notes for source in sources):
+                    raise ValueError('Edited entry lost its retrieved source ID/URL. Research again before adding.')
+                chemical=row.get('smiles') or row.get('motif_smiles')
+                if chemical:literature.chemical_identity(row.get('name') or row.get('motif_name',''),chemical)
+            return db.insert_batch(table,rows)
+        self._write(verify_and_insert,lambda _:self.preview.hide())
 
     def retranslate(self):
         self.header.setText('پایگاه داده‌های مولکولی' if get_language()=='fa' else 'Molecular databases')
