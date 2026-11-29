@@ -1,0 +1,82 @@
+{
+  "query": "CXCR4 peptide ligand",
+  "errors": {},
+  "pubchem_ethanol_identity": "https://pubchem.ncbi.nlm.nih.gov/compound/702",
+  "scientific_sources_retrieved": 8,
+  "success": true,
+  "prompt_excerpt_bytes": 2079,
+  "backends": {
+    "PubMed": [
+      {
+        "id": "PMID:36442720",
+        "title": "CXCL12/CXCR4: An amazing challenge and opportunity in the fight against fibrosis.",
+        "url": "https://pubmed.ncbi.nlm.nih.gov/36442720/",
+        "backend": "PubMed"
+      },
+      {
+        "id": "PMID:37876509",
+        "title": "Biomarkers of ocular allergy and dry eye disease.",
+        "url": "https://pubmed.ncbi.nlm.nih.gov/37876509/",
+        "backend": "PubMed"
+      },
+      {
+        "id": "PMID:25801155",
+        "title": "Ligand selectivity of a synthetic CXCR4 mimetic peptide.",
+        "url": "https://pubmed.ncbi.nlm.nih.gov/25801155/",
+        "backend": "PubMed"
+      }
+    ],
+    "Europe PMC": [
+      {
+        "id": "PMID:42906152",
+        "title": "A Dual-Action CXCR4-Targeted Peptide-Drug Conjugate Engineered to Enhance Antitumor Efficacy and Mitigate Myelosuppression in Pancreatic Cancer.",
+        "url": "https://pubmed.ncbi.nlm.nih.gov/42906152/",
+        "backend": "Europe PMC"
+      },
+      {
+        "id": "PMID:42761419",
+        "title": "Optimization of next-generation CXCR4 ligands for radiotheranostic applications.",
+        "url": "https://pubmed.ncbi.nlm.nih.gov/42761419/",
+        "backend": "Europe PMC"
+      },
+      {
+        "id": "PMID:43093689",
+        "title": "Targeted Radiopharmaceuticals for Synovitis: Emerging Molecular Imaging and Theranostic Perspectives.",
+        "url": "https://pubmed.ncbi.nlm.nih.gov/43093689/",
+        "backend": "Europe PMC"
+      },
+      {
+        "id": "PMID:42656703",
+        "title": "Single cell mapping of B and T cell dynamics in breast cancer lymph node metastasis.",
+        "url": "https://pubmed.ncbi.nlm.nih.gov/42656703/",
+        "backend": "Europe PMC"
+      },
+      {
+        "id": "PMID:42653874",
+        "title": "Proadrenomedullin N-Terminal 20 Peptide (PAMP) Increases Proliferation and Induces Cytoskeleton Remodeling in Melanoma Cells Through the CXCR7/CXCR4/β-Arrestin Axis.",
+        "url": "https://pubmed.ncbi.nlm.nih.gov/42653874/",
+        "backend": "Europe PMC"
+      }
+    ],
+    "Zero-key Web (DuckDuckGo/Bing RSS)": [
+      {
+        "id": "WEB:1",
+        "title": "CXCR4 - Wikipedia",
+        "url": "https://en.wikipedia.org/wiki/CXCR4",
+        "backend": "Web / bing-rss (DuckDuckGo fallback)"
+      },
+      {
+        "id": "WEB:2",
+        "title": "CXCR4 Chemokine Receptor Overview: Biology, Pathology and Applications ...",
+        "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC3563074/",
+        "backend": "Web / bing-rss (DuckDuckGo fallback)"
+      },
+      {
+        "id": "WEB:3",
+        "title": "CXCR4 gene: MedlinePlus Genetics",
+        "url": "https://medlineplus.gov/genetics/gene/cxcr4/",
+        "backend": "Web / bing-rss (DuckDuckGo fallback)"
+      }
+    ]
+  }
+}
