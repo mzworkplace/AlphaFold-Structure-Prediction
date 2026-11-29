@@ -1,0 +1,85 @@
+DrugDesign v2 — Release Verification
+====================================
+
+DELIVERY
+Drive: DrugDesign_Windows_App/DrugDesign_v2.exe
+File ID: 1aoGfAALGJAmtfeJ5EHIN-EVmUwRVQYFf
+Drive folder: https://drive.google.com/drive/folders/15PJyCXSNeU7AAswYoNsHa1kbCLL9lWo0
+Companions: README_v2.txt and DrugDesign_v2_source.zip
+Original v1 executable and README preserved.
+
+BUILD IDENTITY
+{
+  "version": "2.0.0",
+  "source_commit": "1708720a9ad44c8fe03e7236dc6b12fd5a40063d",
+  "windows_ci": "https://github.com/mzworkplace/AlphaFold-Structure-Prediction/actions/runs/46238185673",
+  "exe_size_bytes": 95327966,
+  "sha256": "bcf59fda0a8d80457b70dd4d4e5de1733e3d481e24f47c1127369367c066b697",
+  "md5_transport_checksum": "53f87c634afa333936c1445e8edbaff9",
+  "drive_folder": "DrugDesign_Windows_App",
+  "drive_exe_id": "1aoGfAALGJAmtfeJ5EHIN-EVmUwRVQYFf",
+  "source_zip_sha256": "aca76c856febdc56ce35af213277e2a73bb74f8396c9a0ac64d22466b487aaad",
+  "test_count": 50,
+  "packaged_checks_passed": 9,
+  "signed": false
+}
+
+VERIFICATION
+* 50 automated tests passed locally, including real Qt smoke tests.
+* Windows GitHub Actions test, PyInstaller build, packaged executable selftest,
+  size gate and artifact publication steps all succeeded.
+* Windows executable's own persisted report follows below.
+* PE inspection: x64 machine 0x8664, Windows GUI subsystem 2, embedded icon-group
+  resource (type 14) present. This is a Windows executable, not a Linux binary.
+* Upload confirmed Drive size 95,327,966 bytes and MD5
+  53f87c634afa333936c1445e8edbaff9, matching the local binary exactly.
+* Actual Windows Qt screenshots were captured and reviewed for Design Studio
+  and Databases. They are not generated illustrations.
+* Tests cover compatible/native provider request formats with an explicit
+  local HTTP fixture server, JSON schema rejection, disabled-AI/no-fallback
+  behavior, exact peptide descriptors, unknown/mismatched/disconnected SMILES,
+  encrypted key/header storage, batch rollback, cyclic-motif SMILES storage,
+  preservation of a target on failed edit, and state-preserving catalog refresh.
+
+PACKAGED WINDOWS REPORT
+PASS curated SQLite seed and receptor catalog
+PASS strict AI gate / no heuristic fallback
+PASS real RDKit and Biopython descriptors
+PASS bundled QSS / icons / translation assets
+PASS GUI startup / resizable database / inspector
+INFO 16 appearance toggles: 2.032s; widget identities preserved; no SQLite queries
+PASS theme/language reentrancy regression + RTL stress
+PASS target selector / integrated chat / custom provider controls
+INFO GUI heartbeat during background task: 30 ticks
+PASS non-blocking task heartbeat
+PASS real 2D SVG and 3D ETKDG embedding
+RESULT 9/9 checks passed
+
+
+LIMITATIONS / NOT CLAIMED
+* No commercial AI credentials were supplied, so live OpenAI/Anthropic/Gemini
+  or other provider/account compatibility has NOT been verified end-to-end.
+* References are requested, not retrieved or independently verified. AI
+  hypotheses are not proof of scientific validity, efficacy, specificity or
+  clinical suitability. Always review the primary literature independently.
+* RDKit SMILES sanitation checks chemistry syntax/valence/connectivity only;
+  modified construct-to-sequence identity still requires expert review.
+* Exact standard linear-peptide ProtParam values are computed. Unsupported
+  modified/cyclic/conjugate descriptors remain null rather than fabricated.
+* 3D coordinate generation was tested. Interactive GPU rendering and driver-
+  specific behavior on the user's machine have NOT been validated here.
+* Persian RTL switching was stress-tested; some scientific/admin labels remain
+  English. No claim of comprehensive localization/accessibility certification.
+* Executable is unsigned; verify the SHA-256 before trusting a download.
+
+ARCHITECTURE
+Presentation: retained PySide6 pages + cached QSS + lightweight translation.
+Concurrency: retained QRunnable jobs, QObject queued signals, four-worker pool;
+  per-task SQLite connections, stale-result rejection, nonblocking close wait.
+AI transport: native Anthropic/Gemini + generic OpenAI-compatible chat/models;
+  bounded requests, timeouts, HTTPS/loopback validation, no credential redirects.
+Design: strict JSON -> schema/constraint checks -> local chemistry validation
+  -> honest descriptor availability -> review, chat and auditable exports.
+Data: additive SQLite migration and explicit, validated, atomic assistant writes.
+Security: Windows DPAPI encrypted API keys and custom headers; no plaintext
+  non-Windows persistence and no built-in or test fallback credentials.
