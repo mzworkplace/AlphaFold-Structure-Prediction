@@ -26,3 +26,6 @@ dist/
 .vscode/
 .DS_Store
 Thumbs.db
+
+# CI transport folder for the built exe (force-added by workflow when publishing)
+artifacts/
