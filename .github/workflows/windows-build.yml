@@ -43,10 +43,14 @@ jobs:
           if (Test-Path $log) { Remove-Item $log -Force }
           $p = Start-Process -FilePath ".\dist\DrugDesign.exe" -ArgumentList "--selftest" -PassThru
           if (-not $p.WaitForExit(900000)) { $p.Kill(); Write-Error "selftest timed out"; exit 1 }
-          $content = if (Test-Path $log) { Get-Content $log -Raw } else { "selftest log was not written (crash before checks?)" }
+          $content = if (Test-Path $log) { Get-Content $log -Raw } else { "selftest log was not written (process failed before checks ran)" }
           Write-Host $content
           if ($p.ExitCode -ne 0) {
-            Write-Error ("selftest exit code " + $p.ExitCode + " :: " + $content)
+            $msg = "selftest exit=$($p.ExitCode) :: " + ($content -replace "[`r`n]", " | ")
+            if ($msg.Length -gt 3000) { $msg = $msg.Substring(0, 3000) }
+            Write-Host "::error::$msg"
+            $events = try { Get-WinEvent -FilterHashtable @{LogName='Application'; StartTime=(Get-Date).AddMinutes(-10)} -ErrorAction Stop | Where-Object { $_.Message -like "*DrugDesign*" } | Select-Object -First 3 | ForEach-Object { $_.Message } } catch { @() }
+            if ($events) { Write-Host "::error::EVENTLOG :: " + (($events -join " || ") -replace "[`r`n]", " ").Substring(0, [Math]::Min(2500, (($events -join " || ") -replace "[`r`n]", " ").Length)) }
             exit 1
           }
           Write-Host "selftest passed"
