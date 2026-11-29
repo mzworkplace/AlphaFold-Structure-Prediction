@@ -20,9 +20,42 @@ FAIL = 0
 LOG_LINES: list[str] = []
 
 
+def _attach_console() -> None:
+    """Windowed (console=False) frozen builds: re-attach the parent console
+    when running under a terminal (CI) so PASS/FAIL lines are visible."""
+    if os.name != "nt":
+        return
+    try:
+        import ctypes
+        k32 = ctypes.windll.kernel32
+        if not k32.AttachConsole(-1):
+            return
+        import io
+        sys.stdout = io.TextIOWrapper(open(1, "wb", closefd=False),
+                                      encoding="utf-8", errors="replace")
+        sys.stderr = io.TextIOWrapper(open(2, "wb", closefd=False),
+                                      encoding="utf-8", errors="replace")
+    except Exception:
+        pass
+
+
 def _emit(line: str) -> None:
-    print(line)
     LOG_LINES.append(line)
+    try:
+        print(line, flush=True)
+    except Exception:
+        pass
+
+
+def _write_log() -> None:
+    """Persist the report so packaged (windowed) builds can show results."""
+    try:
+        from .resources import user_data_dir
+        path = Path(user_data_dir()) / "drugdesign_selftest.log"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text("\n".join(LOG_LINES) + "\n", encoding="utf-8")
+    except Exception:
+        pass
 
 
 def check(name: str, fn) -> None:
@@ -34,7 +67,11 @@ def check(name: str, fn) -> None:
     except Exception as exc:
         FAIL += 1
         _emit(f"FAIL  {name}: {exc}")
-        traceback.print_exc(limit=3)
+        try:
+            traceback.print_exc(limit=3)
+        except Exception:
+            pass
+    _write_log()
 
 
 def _t(label: str, cond: bool, detail: str = "") -> None:
@@ -253,18 +290,8 @@ def check_gui() -> None:
 
 # ---------------------------------------------------------------------------
 
-def _write_log() -> None:
-    """Persist the report so packaged (windowed) builds can show results."""
-    try:
-        from .resources import user_data_dir
-        path = Path(user_data_dir()) / "drugdesign_selftest.log"
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text("\n".join(LOG_LINES) + "\n", encoding="utf-8")
-    except Exception:
-        pass
-
-
 def main() -> int:
+    _attach_console()
     _emit("=" * 64)
     _emit("DrugDesign self-test")
     _emit("=" * 64)
