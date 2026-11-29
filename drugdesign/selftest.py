@@ -222,6 +222,26 @@ def check_i18n_theme() -> None:
 
     set_language("en")
     en_app = tr("app.title")
+    if not en_app or en_app == "app.title":
+        import sys as _sys
+        from pathlib import Path as _P
+        from drugdesign.resources import asset_path, bundle_dir, is_frozen
+        probe = asset_path("i18n", "en.json")
+        roots = []
+        meipass = getattr(_sys, "_MEIPASS", None)
+        if meipass:
+            roots.append(_P(meipass))
+        roots.append(_P(bundle_dir()))
+        found = []
+        for r in roots:
+            try:
+                found += [str(x) for x in r.rglob("en.json")][:5]
+            except Exception:
+                pass
+        raise AssertionError(
+            f"en.json not loaded; probe={probe} exists={probe.exists()} "
+            f"frozen={is_frozen()} bundle={bundle_dir()} "
+            f"meipass={meipass} found={found}")
     _t("en keys", bool(en_app) and en_app != "app.title")
     set_language("fa")
     _t("rtl on", is_rtl())
