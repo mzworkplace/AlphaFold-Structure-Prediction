@@ -1,0 +1,14 @@
+{
+  "version": "2.0.0",
+  "source_commit": "1708720a9ad44c8fe03e7236dc6b12fd5a40063d",
+  "windows_ci": "https://github.com/mzworkplace/AlphaFold-Structure-Prediction/actions/runs/46238185673",
+  "exe_size_bytes": 95327966,
+  "sha256": "bcf59fda0a8d80457b70dd4d4e5de1733e3d481e24f47c1127369367c066b697",
+  "md5_transport_checksum": "53f87c634afa333936c1445e8edbaff9",
+  "drive_folder": "DrugDesign_Windows_App",
+  "drive_exe_id": "1aoGfAALGJAmtfeJ5EHIN-EVmUwRVQYFf",
+  "source_zip_sha256": "aca76c856febdc56ce35af213277e2a73bb74f8396c9a0ac64d22466b487aaad",
+  "test_count": 50,
+  "packaged_checks_passed": 9,
+  "signed": false
+}
