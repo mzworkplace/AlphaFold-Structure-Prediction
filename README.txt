@@ -1,4 +1,4 @@
-DrugDesign v3.0.0 — Research-first peptide & radiopharmaceutical studio
+DrugDesign v3.0.1 — Research-first peptide & radiopharmaceutical studio
 ====================================================================
 
 START
@@ -98,15 +98,15 @@ full-text methods/supporting data are not automatically extracted.
 DESIGN: RESEARCH FIRST, THEN PROPOSE
 -----------------------------------
 Select cancer, subtype, explicit receptor or AI Auto-Select, and constraints.
-With search enabled, the structured studio requires retrieved PMID-bearing
-literature before calling AI; if a subtype query is too narrow it broadens
-to the target/pharmacophore. No retrieved evidence means no billed design
-request. Disable search only for explicitly unverified, offline-evidence AI
-work (an AI endpoint is still required; no local generator exists).
+Search retrieves evidence first when enabled, broadening restrictive queries.
+Missing sources/PMIDs or empty/unknown references NEVER reject a structurally
+valid candidate. Such candidates show "De Novo / Needs Literature Verification"
+and "De novo hypothesis". Real author/year/PMID are requested only when known;
+invented/unmatched IDs are never presented as retrieved evidence. An enabled
+AI endpoint is always required for sequence generation: no local generator.
 
-AI must describe the peptide/full construct, parent scaffold, specific
-changes, literature inspiration, biochemical rationale, chelator/isotope,
-uncertainties and exact retrieved source IDs. Unknown IDs are rejected.
+AI describes the peptide/full construct, parent (or empty for de novo), changes,
+biochemical rationale, chelator/isotope and uncertainties.
 Local checks reject unchanged normalized reference/parent notation and known
 clinical labels (e.g. c(RGDfK), Pentixafor, RM2, TATE). These are conservative
 text checks, not a novelty, patent, stereochemical-identity or efficacy proof.
@@ -119,26 +119,51 @@ AI interpretation. Always inspect the original publication independently.
 
 DATABASE EXPANSION
 ------------------
-Select the destination table, ask the Database Assistant, review the preview,
-then approve insertion. Each entry must cite actually retrieved source IDs.
-Chemical entries also need a PubChem name lookup matching the proposed SMILES
-through RDKit canonical isomeric identity. Unknown compounds or mismatches are
-rejected, not filled with guessed structures. Modified preview chemistry is
-rechecked before insertion. Additions are atomic (all or none).
+Ask the Database Assistant, review "Preview & Add to Database", then approve.
+Explicit "linker" or "chelator" requests select that destination automatically.
+TXA -> Tranexamic acid, IPBA -> 4-(p-iodophenyl)butyric acid, DOTA, NOTA and
+Macropa resolve automatically via PubChem. SMILES, IUPAC, synonyms and properties
+are retrieved; MW/LogP/formula are recalculated locally by RDKit, never taken
+from model estimates. The assistant never requires manual SMILES/MW/LogP.
+If offline, curated built-ins are clearly flagged NEEDS VERIFICATION. The TXA
+offline record specifies connectivity only (trans stereochemistry unresolved).
+Unknown compounds without a resolvable identity are not guessed. Try their full
+name. Nonchemical claims still require actual source IDs. The read-only preview
+shows calculated properties and a 2D structure. Nothing is inserted until human
+approval; edited proposals must be resolved again. Approved batches are atomic.
 
-If a compound has no PubChem record, assistant insertion cannot certify its
-identity. Use explicit expert review/manual CRUD rather than claiming an
-independent match. With search disabled, the assistant can explain but cannot
-add entries. Source interpretation still needs human scientific review.
+BOUNDED TOOL AGENT / CHAT
+------------------------
+Both chats can use a compact model-generated tool plan. Maximum four autonomous
+tool steps: PubMed/Europe PMC/general web, PubChem, UniProt sequences/domains,
+RCSB PDB metadata, parameterized read-only SQLite lookup, RDKit and Biopython.
+Database batch resolution reserves one of these stages (up to five records).
+Explicit compound requests take a shorter direct PubChem -> RDKit path.
+At most four compact tool snippets (~700 English tokens, tokenizer-dependent)
+and five source links are retained, never a full database. Search off disables
+public research tools. Live stage labels and all expensive work use workers.
+The plan uses a separate 500-token output cap; design chat shares the 6000-token
+design budget. Markdown emphasis/tables and mixed Persian/English direction are
+rendered richly. Raw/fenced candidate JSON (even surrounded by prose) is hidden,
+validated through the same engine and loaded into the Design Studio table.
+The first candidate is selected automatically with rationale and peptide 2D/3D.
+Malformed candidate JSON is hidden and requests regeneration, not partially used.
 
 LOCAL CHEMISTRY / UI
 --------------------
+Peptide SMILES are built LOCALLY from the explicit peptide sequence with RDKit
+MolFromSequence or modification/D-aware residue assembly. Model estimated_smiles
+are ignored: they cannot replace a peptide with a linker fragment. All standard
+residue assemblies are regression-checked against RDKit. Historical Arg/DArg
+connectivity is corrected narrowly without reseeding user databases.
+Conjugate designs show peptide-component structures/descriptors, NOT falsely
+certified complete conjugates; linker/chelator attachments remain unresolved.
 RDKit validates SMILES and computes structure-based descriptors. Biopython
 computes pI, charge pH 7.4, GRAVY and instability for exact standard linear
-free-terminal peptides. Unsupported modified/cyclic/conjugate values stay null
+free-terminal peptides. Unsupported modified/cyclic peptide ProtParam values stay null
 rather than using misleading projections. Valence sanitation does not prove
 sequence-to-structure identity, receptor specificity or clinical suitability.
-3D ETKDG/MMFF/UFF conformers are illustrations, not docking/bound-state proof;
+Automatic background 3D ETKDG/MMFF/UFF conformers are illustrations, not docking/bound-state proof;
 interactive rendering requires a working OpenGL driver.
 
 Database columns remain resizable, with complete tooltips and a collapsible
@@ -170,7 +195,10 @@ Core modules:
   token_engine.py    compact context/history, SQLite cache, token ledger
   literature.py      live search, source IDs, PubChem chemical identity
   engine.py          research-first original proposal and local verification
-  research.py        evidence-gated database/design chat workflows
+  research.py        shared database/design chat workflows
+  agent.py           bounded tool planning and UniProt/RCSB/SQLite tools
+  compounds.py       PubChem/built-in identity resolution and approved batches
+  peptide_builder.py local peptide molecule construction and descriptor scope
   ui/ai_widgets.py   expandable diagnostics and live token badges
 
 Python 3.11:

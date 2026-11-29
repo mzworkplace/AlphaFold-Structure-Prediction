@@ -9,7 +9,7 @@ from pathlib import Path
 from contextlib import contextmanager
 from .resources import user_data_dir
 
-TASK_CAPS = {'design':6000, 'database':2200, 'chat':1800, 'ping':5}
+TASK_CAPS = {'design':6000, 'design_chat':6000, 'database':2200, 'chat':1800, 'plan':500, 'ping':5}
 
 def compact(value):
     return json.dumps(value,ensure_ascii=False,separators=(',',':'),sort_keys=True)

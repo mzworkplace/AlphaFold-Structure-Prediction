@@ -26,6 +26,8 @@ class DesignPage(QWidget):
         self._busy = False
         self._request = None
         self._epoch = 0
+        self.progress_timer=QTimer(self);self.progress_timer.setInterval(200)
+        self.progress_timer.timeout.connect(self._progress);self.progress_timer.start()
         root = QVBoxLayout(self)
         self.title = QLabel('Design Studio')
         self.title.setObjectName('H1')
@@ -71,8 +73,8 @@ class DesignPage(QWidget):
         right=QWidget(); lay=QVBoxLayout(right); split.addWidget(right)
         notice=QLabel('RESEARCH ONLY · AI hypotheses, not validated therapeutics. No fabricated affinity or composite scores. Blank descriptors mean not applicable or unavailable.')
         notice.setWordWrap(True); lay.addWidget(notice)
-        self.table=QTableWidget(0,7)
-        self.table.setHorizontalHeaderLabels(['#','Target','Sequence / construct','Scaffold','MW','pI','GRAVY'])
+        self.table=QTableWidget(0,9)
+        self.table.setHorizontalHeaderLabels(['#','Target','Sequence / construct','Scaffold','MW','pI','GRAVY','Charge pH 7.4','Instability'])
         self.table.setSelectionBehavior(QAbstractItemView.SelectRows); self.table.setEditTriggers(QAbstractItemView.NoEditTriggers)
         self.table.horizontalHeader().setSectionResizeMode(QHeaderView.Interactive)
         self.table.setHorizontalScrollMode(QAbstractItemView.ScrollPerPixel)
@@ -144,6 +146,12 @@ class DesignPage(QWidget):
             length=self.length.value() or None,n_candidates=self.n_cand.value(),instructions=self.instructions.text(),
             search_enabled=self.chat.search_toggle.isChecked(),use_cache=self.chat.use_cache.isChecked())
 
+    def _progress(self):
+        if self._busy:
+            from ..token_engine import USAGE
+            with USAGE.lock:stage=USAGE.status
+            self.busy.label.setText(stage)
+
     def _availability(self):
         ok=ai_client.configured()
         self.generate.setEnabled(ok and not self._busy and bool(self._catalog))
@@ -170,18 +178,27 @@ class DesignPage(QWidget):
         self.chat.remember('Design request: '+compact(asdict(res['request'])),
             compact([{'rank':c.rank,'target':c.receptor,'sequence':c.sequence,'scaffold':c.motif_name} for c in res['candidates']]))
         self._fill_table(res)
+        if getattr(self,'_chat_loading',False):
+            self._chat_loading=False
+            self.chat.append_message('AI',f"{len(res['candidates'])} candidates generated and loaded into Design Studio. Select a row for rationale and locally assembled peptide 2D/3D.")
 
     def _error(self,text):
-        self._busy=False; self.busy.stop(); self.status.setText("Request failed; expand diagnostics."); self.diagnostics.report(text); self._availability()
+        self._busy=False; self._chat_loading=False; self.busy.stop(); self.status.setText("Request failed; expand diagnostics."); self.diagnostics.report(text); self._availability()
 
     def _fill_table(self,res):
+        self.table.blockSignals(True)
+        self.table.clearSelection();self.table.setCurrentCell(-1,-1)
         self.table.setRowCount(len(res['candidates']))
         for i,c in enumerate(res['candidates']):
-            for j,v in enumerate([c.rank,c.receptor,c.sequence,c.motif_name,c.descriptors.get('mw'),c.descriptors.get('pi'),c.descriptors.get('gravy')]):
+            for j,v in enumerate([c.rank,c.receptor,c.sequence,c.motif_name,c.descriptors.get('mw'),c.descriptors.get('pi'),c.descriptors.get('gravy'),c.descriptors.get('net_charge_74'),c.descriptors.get('instability_index')]):
                 item=QTableWidgetItem('—' if v is None else str(v)); item.setToolTip(item.text()); self.table.setItem(i,j,item)
         self.table.resizeColumnsToContents()
         for j in range(self.table.columnCount()): self.table.setColumnWidth(j,min(420,max(60,self.table.columnWidth(j))))
-        if res['candidates']: self.table.selectRow(0)
+        if res['candidates']:self.table.selectRow(0)
+        self.table.blockSignals(False)
+        if res['candidates']:self._on_select()
+        else:
+            self.rationale.clear();self.view2d.set_smiles('');self.view3d.set_smiles('')
 
     def _on_select(self):
         i=self.table.currentRow()
@@ -195,11 +212,12 @@ class DesignPage(QWidget):
         self.rationale.setHtml(html); self.view2d.set_smiles(c.smiles); self.view3d.set_smiles(c.smiles)
 
     def _chat_context(self):
+        if self._busy:raise ValueError('Please wait for the current candidate validation to finish.')
         self._chat_request=self._current_request()
         # Only three compact candidate summaries, never descriptors, structures or full rationales.
         candidates=[{'rank':c.rank,'target':c.receptor,'seq':clip(c.sequence,240),'scaf':clip(c.motif_name,100)}
                     for c in self.result['candidates'][:3]] if self.result else []
-        return compact({'request':asdict(self._chat_request),'candidates':candidates})
+        return compact({'request':asdict(self._chat_request),'candidates':candidates,'db_path':str(self.path)})
 
     @staticmethod
     def _run_chat(question,context,history,summary,settings,search,cache):
@@ -207,9 +225,10 @@ class DesignPage(QWidget):
 
     def _chat_proposals(self,obj):
         if 'proposal' not in obj:return
+        self._chat_loading=True
         req=DesignRequest(**obj['request'])
         evidence=literature.SearchResult(**obj['evidence']) if obj.get('evidence') else None
-        self.busy.start('Verifying original AI proposals and retrieved citation IDs…');self._busy=True
+        self.busy.start('Validating RDKit / Biopython → loading candidates…');self._busy=True;self._availability()
         text=json.dumps(obj['proposal'])
         self.tasks.submit(lambda:database_job(self.path,lambda db:DesignEngine(db).validate_response(text,req,evidence=evidence)),self._done,self._error)
 

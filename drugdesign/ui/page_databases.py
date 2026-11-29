@@ -107,8 +107,10 @@ class DatabasePage(QWidget):
         self.chat=ChatPanel('AI Database Assistant · research & propose entries',self._context,self._preview)
         self.chat.runner=self._run_chat
         root.addWidget(self.chat)
-        self.preview=QGroupBox('Preview & Add to Database · verify citations and edit JSON before approving')
+        self.preview=QGroupBox('Preview & Add to Database · review identity, structure and verification status')
         pl=QVBoxLayout(self.preview); self.proposal=QPlainTextEdit(); self.proposal.setMaximumHeight(160); pl.addWidget(self.proposal)
+        from .structure_view import Structure2DView
+        self.preview_structure=Structure2DView();self.preview_structure.setMaximumHeight(180);pl.addWidget(self.preview_structure)
         self.approve=QPushButton('Validate with RDKit & Add to Database'); pl.addWidget(self.approve); root.addWidget(self.preview); self.preview.hide()
         self.approve.clicked.connect(self._approve)
         self.grid.itemSelectionChanged.connect(self._select)
@@ -220,16 +222,23 @@ class DatabasePage(QWidget):
         self._write(work)
 
     def _context(self):
-        return self.current_table
+        return json.dumps({"table":self.current_table,"path":str(self.path)})
 
     @staticmethod
     def _run_chat(question,context,history,summary,settings,search,cache):
-        return research.database_chat(question,context,history,summary,settings,search_enabled=search,use_cache=cache)
+        data=json.loads(context)
+        return research.database_chat(question,data["table"],history,summary,settings,search_enabled=search,use_cache=cache,path=data["path"])
 
     def _preview(self,obj):
         if 'entries' not in obj:return
         self._approved_evidence=self.chat.last_answer.sources if self.chat.last_answer else []
+        self._resolved_preview=json.loads(json.dumps(obj['entries']))
+        self.proposal.setReadOnly(True)
         self.proposal.setPlainText(json.dumps(obj,ensure_ascii=False,indent=2)); self.preview.show()
+        rows=obj['entries']
+        self.preview_structure.set_smiles((rows[0].get('smiles') or rows[0].get('motif_smiles','')) if rows else '')
+        index=self.group_combo.findData(obj['table'])
+        if index>=0:self.group_combo.setCurrentIndex(index)
 
     def _approve(self):
         try:
@@ -238,16 +247,10 @@ class DatabasePage(QWidget):
         except (ValueError,KeyError,TypeError) as e:self._error(str(e));return
         if QMessageBox.question(self,'Approve scientific records',
             'Have you verified the citations, structures and scientific claims? Add all entries atomically?')!=QMessageBox.Yes:return
-        sources=list(getattr(self,'_approved_evidence',[]))
+        preview=json.loads(json.dumps(getattr(self,'_resolved_preview',[])))
         def verify_and_insert(db):
-            if not sources:raise ValueError('Retrieved provenance is required. Run the Database Assistant with search enabled.')
-            for row in rows:
-                notes=row.get('notes') or row.get('reference_notes','')
-                if not any(source['id'] in notes and source['url'] in notes for source in sources):
-                    raise ValueError('Edited entry lost its retrieved source ID/URL. Research again before adding.')
-                chemical=row.get('smiles') or row.get('motif_smiles')
-                if chemical:literature.chemical_identity(row.get('name') or row.get('motif_name',''),chemical)
-            return db.insert_batch(table,rows)
+            from ..compounds import approve_rows
+            return approve_rows(db,table,rows,preview)
         self._write(verify_and_insert,lambda _:self.preview.hide())
 
     def retranslate(self):

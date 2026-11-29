@@ -71,7 +71,7 @@ t target, seq full construct, pep peptide notation, par parent peptide notation 
 lin exact standard linear L free-terminal sequence only (otherwise ""), lk linker, ch chelator,
 iso isotope, mech mechanism, scaf reference scaffold, why biochemical rationale,
 smi complete connected construct SMILES if known (otherwise ""),
-insp literature strategy, diff exact changes vs parent + experimental risks, refs [retrieved source IDs], unc uncertainties.
+insp literature strategy, diff exact changes vs parent + experimental risks, refs [retrieved source IDs or real author/year/PMID when known; otherwise [] and state De novo hypothesis], unc uncertainties.
 All fields strings except refs. Never infer chemical validation from prose. Return fewer candidates if uncertain.
 """
 
@@ -84,9 +84,12 @@ def normalized_peptide(value):
 
 def check_originality(row,targets):
     row=expand_candidate(row)
-    for field in ('literature_inspiration','differences','peptide_sequence','parent_sequence'):
-        if not isinstance(row.get(field),str) or (field!='parent_sequence' and not row[field].strip()):
-            raise ValueError('Original design requires inspiration, exact differences and explicit peptide/parent notation.')
+    row.setdefault('peptide_sequence',row.get('canonical_sequence') or row.get('sequence',''))
+    row.setdefault('parent_sequence','')
+    row['literature_inspiration']=row.get('literature_inspiration') or 'De novo hypothesis'
+    row['differences']=row.get('differences') or 'De novo hypothesis; compare experimentally with reference ligands.'
+    if not isinstance(row.get('peptide_sequence'),str) or not row['peptide_sequence'].strip():
+        raise ValueError('Explicit peptide notation is required for local structure validation.')
     peptide=normalized_peptide(row['peptide_sequence'])
     parent=normalized_peptide(row['parent_sequence'])
     known={'pentixafor','rm2','tate','dotatate','crgdfk','rgdfk'}
@@ -125,9 +128,9 @@ def validate_candidate(row, rank, req):
         raise ValueError('Candidate missing required scientific fields or has wrong field types.')
     if any(not row[k].strip() for k in ('target_receptor','sequence','mechanism','reference_scaffold','scientific_rationale')):
         raise ValueError('Target, sequence, mechanism, scaffold and rationale cannot be empty.')
-    refs = row.get('references')
-    if not isinstance(refs,list) or not refs or not all(isinstance(x,str) and x.strip() for x in refs):
-        raise ValueError('Literature references are required (still require human verification).')
+    refs = row.get('references') or []
+    if not isinstance(refs,list): refs=[]
+    refs=[x for x in refs if isinstance(x,str) and x.strip()]
     if req.target != 'Auto-Select Optimal Target (AI)' and row['target_receptor'].casefold() != req.target.casefold():
         raise ValueError('AI changed the explicitly requested target.')
     if row['mechanism'].casefold() != req.mechanism.casefold():
@@ -143,40 +146,22 @@ def validate_candidate(row, rank, req):
     c.rationale.update({'Literature inspiration':row.get('literature_inspiration','Not provided'),
                         'Changes vs published scaffold':row.get('differences','Not provided'),
                         'Originality limits':'Exact notation checks only; novelty/patentability and efficacy are not established.'})
-    seq = row['canonical_sequence'].strip()
-    standard = bool(seq and re.fullmatch('[ARNDCEQGHILKMFPSTWYV]{2,200}',seq)
-                    and row['sequence'].strip()==seq and not c.linker and not c.chelator)
-    smiles = row['estimated_smiles'].strip()
-    if smiles and len(smiles)>30000:
-        raise ValueError('SMILES exceeds safety size limit.')
-    mol = Chem.MolFromSmiles(smiles) if smiles else None
-    if smiles and mol is None:
-        raise ValueError('RDKit rejected the AI SMILES.')
-    if mol is not None and (len(Chem.GetMolFrags(mol)) != 1 or mol.GetNumHeavyAtoms()>1200):
-        raise ValueError('Expected one connected construct with at most 1200 heavy atoms.')
-    if standard:
-        if req.length and len(seq)!=req.length:
-            raise ValueError('Sequence does not match requested length.')
-        built = Chem.MolFromSequence(seq)
-        if mol is not None and Chem.MolToSmiles(mol) != Chem.MolToSmiles(built):
-            raise ValueError('Estimated SMILES does not match the declared standard peptide.')
-        mol = built
-        pa = ProteinAnalysis(seq)
-        c.descriptors.update(pi=round(pa.isoelectric_point(),3), net_charge_74=round(pa.charge_at_pH(7.4),3),
-                             gravy=round(pa.gravy(),3), instability_index=round(pa.instability_index(),3))
-        c.notes.append('ProtParam: linear standard peptide, free termini; empirical sequence descriptors, not efficacy predictions.')
-    else:
-        c.descriptors.update(pi=None, net_charge_74=None, gravy=None, instability_index=None)
-        c.notes.append('pI, charge at pH 7.4, GRAVY and instability: unavailable for modified/cyclic/conjugated peptides; no misleading standard-sequence projection used.')
-        if req.length:
-            c.notes.append('Modified construct length requires manual verification against the requested length.')
-    if mol is not None:
-        c.smiles = Chem.MolToSmiles(mol, isomericSmiles=True)
-        c.conjugate_smiles = c.smiles
-        c.descriptors.update(rdkit_smiles_descriptors(c.smiles))
-        c.notes.append('RDKit validates valence/connectivity only. AI structure-to-sequence identity, stereochemistry and pharmacology require expert review.' if not standard else 'SMILES built locally from the exact standard sequence.')
-    else:
-        c.notes.append('No reliable complete SMILES supplied: MW and structure unavailable; construct not locally validated.')
+    from .peptide_builder import verify_peptide
+    notation=row.get('peptide_sequence') or row['canonical_sequence'] or row['sequence']
+    if not c.linker and not c.chelator and normalized_peptide(notation)!=normalized_peptide(row['sequence']):
+        raise ValueError('Display sequence conflicts with explicit peptide notation.')
+    built=verify_peptide(notation)
+    if req.length and built['descriptors']['residue_count']!=req.length:
+        raise ValueError('Sequence does not match requested length.')
+    c.smiles=built['smiles'];c.descriptors=built['descriptors'];c.notes.extend(built['notes'])
+    if c.linker or c.chelator:
+        c.notes.append('Structures and MW describe the peptide component only; linker/chelator attachments and full conjugate are NOT assembled or validated.')
+    else:c.conjugate_smiles=c.smiles
+    if row['estimated_smiles'].strip():
+        c.notes.append('AI estimated_smiles is non-authoritative and ignored; structure built locally from peptide notation, never from a linker fragment.')
+    c.rationale['Literature status']='De Novo / Needs Literature Verification'
+    if not refs:
+        c.rationale['References (not independently verified)']='De novo hypothesis'
     c.rationale['Local verification limits'] = '\n'.join(c.notes)
     return c
 
@@ -200,7 +185,7 @@ class DesignEngine:
             if not any(r['id'].startswith('PMID:') for r in evidence.sources):
                 evidence=literature.search(clip(target+' peptide ligand pharmacophore',240),s,use_cache=req.use_cache)
             if not any(r['id'].startswith('PMID:') for r in evidence.sources):
-                raise ValueError('Research-first design stopped: no PubMed-indexed sources retrieved. '+ ' | '.join(evidence.errors))
+                evidence.errors.append('No PMID retrieved: De Novo / Needs Literature Verification; generation continues.')
             context['evidence']=evidence.context()
         else:context['evidence']='Search disabled: references are unverified; do not invent PMIDs.'
         # Structured reruns are keyed only by form/context/model; chat refinements have their own history.
@@ -222,10 +207,15 @@ class DesignEngine:
             try:
                 row=check_originality(row,context['targets'])
                 if evidence:
-                    sources=literature.verify_source_ids(row.get('references'),evidence.sources)
+                    allowed={r['id']:r for r in evidence.sources}
+                    refs=row.get('references') or []
+                    sources=[allowed[r] for r in refs if isinstance(r,str) and r in allowed] if isinstance(refs,list) else []
                     row['references']=[r['id']+' '+r['title']+' '+r['url'] for r in sources]
+                from .token_engine import USAGE
+                USAGE.note(f'Validating RDKit / Biopython · candidate {i+1}/{len(rows)}…')
                 candidate=validate_candidate(row,i+1,req)
-                if evidence:candidate.rationale['Retrieved evidence']='\n'.join(row['references'])
+                if evidence and sources:candidate.rationale['Literature status']='Retrieved source IDs matched; scientific interpretation still needs verification.'
+                if evidence:candidate.rationale['Retrieved evidence']='\n'.join(row['references']) or 'None matched; literature verification pending.'
                 candidates.append(candidate)
             except (ValueError,TypeError,KeyError) as exc:errors.append(f'Proposal {i+1} rejected: {exc}')
         if len(candidates)<req.n_candidates:

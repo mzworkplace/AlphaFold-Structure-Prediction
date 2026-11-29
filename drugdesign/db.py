@@ -234,6 +234,14 @@ class Database:
             self.conn.execute('ALTER TABLE subtype_targets ADD COLUMN motif_smiles TEXT')
         self._commit()
         self._seed_if_needed()
+        # Narrow migration: fix only the historical seeded Arg sidechain, preserving IDs/user edits.
+        if not self.conn.execute("SELECT 1 FROM meta WHERE key='arginine_connectivity_v2'").fetchone():
+            for row in self.conn.execute("SELECT * FROM amino_acids WHERE code3 IN ('Arg','DArg') AND sidechain='CCNC(N)=N'").fetchall():
+                corrected=dict(row);corrected['sidechain']='CCCNC(N)=N'
+                smiles=free_aa_smiles(corrected);mw,_=_props_from_smiles(smiles)
+                self.conn.execute("UPDATE amino_acids SET sidechain=?,smiles=?,mw=? WHERE id=?",('CCCNC(N)=N',smiles,mw,row['id']))
+            self.conn.execute("INSERT INTO meta(key,value) VALUES('arginine_connectivity_v2','1')")
+            self._commit()
 
     def _commit(self):
         if not self._batch:

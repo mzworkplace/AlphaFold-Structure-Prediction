@@ -13,6 +13,19 @@ for name,fn in [('PubMed',literature.pubmed),('Europe PMC',literature.europe_pmc
 try:
     report['pubchem_ethanol_identity']=literature.chemical_identity('ethanol','CCO')
 except Exception as exc:report['errors']['PubChem']=str(exc)
+# Independent live upgrade probes; built-in fallback is explicitly NOT counted as PubChem success.
+from drugdesign import compounds,agent
+try:
+    record=compounds.resolve('TXA',online=True)
+    report['txa']={k:record[k] for k in ('name','smiles','properties','source','offline','errors')}
+    if record['offline']:report['errors']['PubChem TXA']='Only offline fallback available; not a live identity success.'
+except Exception as exc:report['errors']['PubChem TXA']=str(exc)
+for name,fn,query in [('UniProt',agent.uniprot,'gene_exact:EGFR AND organism_id:9606'),('RCSB PDB',agent.rcsb,'EGFR')]:
+    try:
+        rows=fn(query);report['backends'][name]=rows
+        if not rows:report['errors'][name]='No results returned.'
+    except Exception as exc:report['errors'][name]=str(exc)
+report['authenticated_model_test']='NOT RUN — no commercial model credentials supplied.'
 scientific=report['backends'].get('PubMed',[])+report['backends'].get('Europe PMC',[])
 report['scientific_sources_retrieved']=len(scientific)
 report['success']=any(r['id'].startswith('PMID:') for r in scientific)

@@ -6,7 +6,7 @@ embeds coordinates with RDKit's ETKDG and MMFF relaxation.
 from __future__ import annotations
 from .workers import Tasks
 
-from PySide6.QtCore import Qt
+from PySide6.QtCore import Qt, QTimer
 from PySide6.QtSvgWidgets import QSvgWidget
 from PySide6.QtWidgets import (QHBoxLayout, QLabel, QPushButton, QSizePolicy,
                                QVBoxLayout, QWidget)
@@ -141,7 +141,15 @@ class Structure3DView(QWidget):
             return
         self._btn.setEnabled(True)
         self._btn.show()
-        self._info.setText(tr("viewer.press_generate"))
+        self._info.setText("Preparing peptide 3D conformer…")
+        revision=self._revision
+        QTimer.singleShot(0,lambda:self._auto_generate(revision))
+
+    def _auto_generate(self,revision):
+        if revision!=self._revision or not self._smiles:return
+        if self.tasks.jobs:
+            QTimer.singleShot(100,lambda:self._auto_generate(revision));return
+        self._generate()
 
     def _clear_gl(self) -> None:
         if self._gl is not None:
@@ -197,7 +205,10 @@ class Structure3DView(QWidget):
         smiles = self._smiles
         revision = self._revision
         self.tasks.submit(lambda: Structure3DView._embed(smiles),
-                          lambda result: self._embedded(revision, result), self._failed)
+                          lambda result: self._embedded(revision, result), lambda message:self._failed_current(revision,message))
+
+    def _failed_current(self,revision,message):
+        if revision==self._revision:self._failed(message)
 
     def _failed(self, message):
         self._info.setText(message)
@@ -212,6 +223,7 @@ class Structure3DView(QWidget):
             self._info.setText(tr("viewer.failed"))
             self._btn.setEnabled(True)
             return
+        self._coords=(geometry,elements)
         pos, bonds = geometry
         try:
             import numpy as np

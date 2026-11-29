@@ -1,5 +1,8 @@
 """Bounded, research-first conversation; network/search/verification stay on workers."""
 from PySide6.QtWidgets import (QGroupBox,QVBoxLayout,QTextBrowser,QLineEdit,QPushButton,QHBoxLayout,QCheckBox,QWidget)
+from PySide6.QtGui import QTextDocument,QTextDocumentFragment,QTextCursor
+from PySide6.QtCore import Qt,QTimer
+import unicodedata
 from .workers import Tasks,Busy
 from .ai_widgets import TokenBadge,DiagnosticsBox
 from .. import ai_client,literature,research
@@ -28,6 +31,8 @@ class ChatPanel(QGroupBox):
         self.busy=Busy();lay.addWidget(self.busy)
         self.send.clicked.connect(lambda:self.ask());self.force.clicked.connect(lambda:self.ask(force=True));self.input.returnPressed.connect(lambda:self.ask())
         self.toggled.connect(self.body.setVisible)
+        self.progress_timer=QTimer(self);self.progress_timer.setInterval(200)
+        self.progress_timer.timeout.connect(self._progress);self.progress_timer.start()
 
     def search_literature(self):
         if self.tasks.jobs:return
@@ -57,7 +62,7 @@ class ChatPanel(QGroupBox):
         try:context=self.context()
         except Exception as exc:self._error(str(exc));return
         if self.runner is None:self._error('No research workflow configured.');return
-        self.last_question=question;self.log.insertPlainText('\n\nYou: '+question);self.input.clear()
+        self.last_question=question;self.append_message('You',question);self.input.clear()
         settings=ai_client.load_settings();history=list(self.history);summary=self.summary
         search=self.search_toggle.isChecked();cache=self.use_cache.isChecked() and not force
         self.send.setEnabled(False);self.force.setEnabled(False);self.search_only.setEnabled(False);self.busy.start('Researching sources / waiting for provider…');self.diagnostics.clear()
@@ -65,12 +70,37 @@ class ChatPanel(QGroupBox):
 
     def _done(self,question,answer):
         self.last_answer=answer;self.remember(question,answer.text)
-        self.log.insertPlainText('\n\nAI: '+answer.text)
+        text=answer.text
+        # Defense in depth: candidate JSON must never be rendered, even from another runner.
+        proposal=research.extract_candidates(text)
+        if proposal:
+            text='Candidates received; local validation and table synchronization in progress.'
+        self.append_message('AI',text)
         if answer.sources:
-            self.log.insertPlainText('\n\nRetrieved sources:\n'+'\n'.join(r['id']+' · '+r['title']+' · '+r['url'] for r in answer.sources))
+            self.append_message('Retrieved sources','\n\n'.join(r['id']+' · '+r['title']+' · '+r['url'] for r in answer.sources))
         if answer.errors:self.diagnostics.report('\n'.join(answer.errors))
         self.busy.stop();self.send.setEnabled(True);self.force.setEnabled(True);self.search_only.setEnabled(True);self.badge.refresh()
         if self.on_json and answer.payload:self.on_json(answer.payload)
+
+    def _progress(self):
+        if self.tasks.jobs:
+            from ..token_engine import USAGE
+            with USAGE.lock:stage=USAGE.status
+            self.busy.label.setText(stage)
+
+    def append_message(self,role,text):
+        # Qt's Markdown renderer handles emphasis/tables; Unicode block direction preserves mixed scripts.
+        doc=QTextDocument();doc.setMarkdown(str(text))
+        block=doc.begin()
+        while block.isValid():
+            first=next((unicodedata.bidirectional(c) for c in block.text() if unicodedata.bidirectional(c) in ('L','R','AL')),'L')
+            cursor=QTextCursor(block);fmt=cursor.blockFormat()
+            fmt.setLayoutDirection(Qt.RightToLeft if first in ('R','AL') else Qt.LeftToRight)
+            cursor.setBlockFormat(fmt);block=block.next()
+        cursor=self.log.textCursor();cursor.movePosition(QTextCursor.End)
+        cursor.insertText('\n\n'+role+':\n')
+        cursor.insertFragment(QTextDocumentFragment(doc));self.log.setTextCursor(cursor)
+        self.log.ensureCursorVisible()
 
     def _error(self,text):
         self.log.insertPlainText('\n\nRequest failed. Expand Request diagnostics for details.')

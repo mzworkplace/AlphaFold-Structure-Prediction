@@ -360,12 +360,12 @@ def parse_sequence(text: str, known_codes: set[str]) -> ParsedSequence:
                     parsed.nterm_acetyl = True
                     continue
                 ring_list.append(_token_to_spec(t, known_codes))
+        add(prefix_tokens)
         start = len(parsed.residues)
         parsed.residues.extend(ring_list)
         parsed.ring_span = (start, len(parsed.residues) - 1)
         n_cys = sum(1 for r in ring_list if r.code3 == "Cys")
         parsed.ring_mode = "disulfide" if n_cys >= 2 else "head_to_tail"
-        add(prefix_tokens)
         add(suffix_tokens)
         if parsed.ring_mode == "head_to_tail":
             if prefix_tokens or suffix_tokens:

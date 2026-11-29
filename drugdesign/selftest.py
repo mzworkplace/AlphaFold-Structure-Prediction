@@ -199,6 +199,77 @@ def main():
             geometry,elements=Structure3DView._embed('CCO')
             assert geometry and len(geometry[0])==len(elements)
         check('real 2D SVG and 3D ETKDG embedding',structures)
+        def upgrade_workflows():
+            # CONTROLLED PROVIDER FIXTURES ONLY — never scientific designs or a live model claim.
+            import json
+            from unittest.mock import patch
+            from . import literature,compounds
+            from .token_engine import AIText
+            from rdkit import Chem
+            target=['Trop-2']
+            def fixture_chat(messages,settings=None,**kwargs):
+                if kwargs.get('task')=='plan':return AIText(json.dumps({'tools':[]}))
+                rows=[]
+                for seq in ('ARGDG','ARGDS','ARGDA','ARGDV','ARGDT'):
+                    rows.append(dict(t=target[0],seq=seq,pep=seq,par='',lin=seq,lk='TXA',ch='DOTA',iso='177Lu',
+                        mech='Antagonist',scaf='CONTROLLED TEST FIXTURE',why='Transport test only; no biological claim.',
+                        smi='O=C(O)CCCc1ccc(I)cc1',refs=[],unc='Not a real design',insp='De novo hypothesis',diff='TEST ONLY'))
+                return AIText('```json\n'+json.dumps({'candidates':rows})+'\n```')
+            settings={**ai_client.DEFAULT_SETTINGS,'enabled':True,'api_key':'CONTROLLED TEST ONLY'}
+            search=lambda *a,**k:literature.SearchResult('CONTROLLED TEST',[],['Controlled offline literature fixture'])
+            win.navigate(1)
+            with patch.object(ai_client,'load_settings',return_value=settings),patch.object(ai_client,'chat',side_effect=fixture_chat),patch.object(literature,'search',side_effect=search):
+                page=win.design
+                page.cancer.setCurrentText('Breast Cancer');page.subtype.setCurrentText('Triple-Negative (TNBC)')
+                page.target.setCurrentText('Trop-2');page.n_cand.setValue(5)
+                page.run_design()
+                wait_until(lambda:not page._busy)
+                assert page.table.rowCount()==5 and page.table.currentRow()==0
+                assert 'De Novo / Needs Literature Verification' in page.rationale.toPlainText()
+                wait_until(lambda:page.view3d._coords is not None)
+                assert page.view2d._svg.renderer().isValid()
+                first=page.result['candidates'][0]
+                assert first.descriptors['mw']>450 and first.descriptors['net_charge_74'] is not None
+                assert page.view3d._smiles==first.smiles and not first.conjugate_smiles
+                _emit('INFO CONTROLLED Trop-2 button: 5/5; empty refs accepted; local peptide descriptors and automatic 2D/3D')
+                # Use actual catalog Glioblastoma/EGFR when present, otherwise explicit custom target.
+                target[0]='EGFR';page.cancer.setCurrentText('Glioblastoma')
+                if page.target.findText('EGFR')>=0:page.target.setCurrentText('EGFR')
+                else:page.target.setCurrentText('Custom Target');page.custom_target.setText('EGFR')
+                page.chat.input.setText('پپتیدم را با دقت طراحی کن');page.chat.ask()
+                wait_until(lambda:page.chat.last_answer is not None and not page.chat.tasks.jobs and not page._busy)
+                assert page.table.rowCount()==5 and page.table.currentRow()==0
+                assert all(c.receptor=='EGFR' for c in page.result['candidates'])
+                assert '"candidates"' not in page.chat.log.toPlainText() and 'generated and loaded' in page.chat.log.toPlainText()
+                wait_until(lambda:page.view3d._coords is not None)
+                assert page.result['candidates'][0].smiles==page.view3d._smiles
+                _emit('INFO CONTROLLED Persian EGFR chat: JSON hidden; 5/5 table sync; first-row rationale and automatic peptide views')
+            # Test automatic offline identity fallback and actual human-approval callback, without a public-network dependency.
+            win.navigate(2);database=win.databases
+            wait_until(lambda:not database.tasks.jobs)
+            index=database.group_combo.findData('linkers');database.group_combo.setCurrentIndex(index)
+            wait_until(lambda:not database.tasks.jobs)
+            with patch.object(compounds,'request_json',side_effect=ValueError('CONTROLLED offline fixture')):
+                database.chat.input.setText('Search and add linker TXA (Tranexamic acid)');database.chat.ask()
+                wait_until(lambda:database.chat.last_answer is not None and not database.chat.tasks.jobs)
+            assert database.preview.isVisible() and 'OFFLINE BUILT-IN' in database.proposal.toPlainText()
+            assert '**' not in database.chat.log.toPlainText() and '157.21' in database.chat.log.toPlainText()
+            # Exercise mixed Persian/English block direction and rich emphasis.
+            database.chat.append_message('AI','**بررسی ساختار** TXA و EGFR')
+            assert '**' not in database.chat.log.toPlainText()
+            last=database.chat.log.document().lastBlock()
+            from PySide6.QtCore import Qt
+            assert last.blockFormat().layoutDirection()==Qt.RightToLeft
+            from PySide6.QtWidgets import QMessageBox
+            with patch.object(QMessageBox,'question',return_value=QMessageBox.Yes):database._approve()
+            wait_until(lambda:not database.tasks.jobs)
+            probe=Database(path)
+            try:
+                row=probe.conn.execute("SELECT mw,notes FROM linkers WHERE name='Tranexamic acid'").fetchone()
+                assert row and 157<row['mw']<158 and 'OFFLINE BUILT-IN' in row['notes']
+            finally:probe.close()
+            _emit('INFO CONTROLLED TXA: automatic built-in fallback + RDKit + Markdown/RTL + approved atomic insert; no manual chemistry fields')
+        check('v3 upgrade controlled Trop-2 / Persian EGFR / TXA workflows',upgrade_workflows)
         # Capture actual Qt UI for artifact review; no fabricated application screenshot.
         try:
             win.navigate(1);app.processEvents()

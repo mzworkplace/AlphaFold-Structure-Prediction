@@ -218,7 +218,7 @@ def chat(messages,settings=None,*,task='chat',use_cache=None):
     if not configured(s):
         raise ValueError('Configure and enable an AI provider in Settings → AI Providers. No local design fallback exists.')
     protocol,url,headers,payload=build_request(messages,s,task)
-    key=cache_key({'v':3,'url':url,'headers':headers,'payload':payload,'task':task})
+    key=cache_key({'v':4,'url':url,'headers':headers,'payload':payload,'task':task})
     cache=ResponseCache()
     enabled=bool(s.get('use_cache',True) if use_cache is None else use_cache) and task!='ping'
     if enabled:

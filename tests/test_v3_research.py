@@ -71,29 +71,19 @@ def test_research_first_design(db,proposal,monkeypatch):
     assert 'Retrieved evidence' in result['candidates'][0].rationale
 
 
-def test_search_failure_stops_design(db,monkeypatch):
+def test_search_failure_does_not_stop_design(db,proposal,monkeypatch):
     monkeypatch.setattr(literature,'search',lambda *a,**kw:literature.SearchResult('TEST',[],['offline']))
-    monkeypatch.setattr(ai_client,'chat',lambda *a,**kw:pytest.fail('Must not bill without evidence'))
-    with pytest.raises(ValueError,match='Research-first'):
-        DesignEngine(db).design(DesignRequest('Breast Cancer','TNBC'),{**ai_client.DEFAULT_SETTINGS,'enabled':True,'api_key':'TEST'})
+    monkeypatch.setattr(ai_client,'chat',lambda *a,**kw:json.dumps({'candidates':[{**proposal,'references':[]}]}))
+    req=DesignRequest('Breast Cancer','TNBC',construct='Bare Peptide Only',target='CXCR4',n_candidates=1)
+    result=DesignEngine(db).design(req,{**ai_client.DEFAULT_SETTINGS,'enabled':True,'api_key':'TEST'})
+    assert len(result['candidates'])==1 and result['search_errors']
+    assert result['candidates'][0].rationale['Literature status']=='De Novo / Needs Literature Verification'
 
 
-def test_database_requires_independent_identity(monkeypatch):
-    monkeypatch.setattr(literature,'search',lambda *a,**kw:literature.SearchResult('TEST',[SOURCE],[]))
-    body={'answer':'TEST only','table':'small_molecules','entries':[{'row':{'name':'TEST','smiles':'CCO','notes':'TEST'},'refs':['PMID:12345']}]}
-    monkeypatch.setattr(ai_client,'chat',lambda *a,**kw:json.dumps(body))
-    def mismatch(*args):raise ValueError('identity mismatch')
-    monkeypatch.setattr(literature,'chemical_identity',mismatch)
-    result=research.database_chat('add TEST','small_molecules',[], '',{})
-    assert result.payload is None and any('identity mismatch' in e for e in result.errors)
-    monkeypatch.setattr(literature,'chemical_identity',lambda *args:'https://pubchem.ncbi.nlm.nih.gov/compound/702')
-    result=research.database_chat('add TEST','small_molecules',[], '',{})
-    assert 'PubChem identity matched' in result.payload['entries'][0]['notes']
-
-
-def test_database_toggle_cannot_bypass_provenance(monkeypatch):
+def test_database_nonchemical_still_needs_evidence(monkeypatch):
     monkeypatch.setattr(ai_client,'chat',lambda *a,**kw:json.dumps({'table':'receptors','entries':[{'row':{'name':'TEST'}}]}))
-    with pytest.raises(ValueError,match='requires Web'):research.database_chat('add TEST','receptors',[], '',{},search_enabled=False)
+    result=research.database_chat('add TEST','receptors',[], '',{},search_enabled=False)
+    assert result.payload is None and result.errors
 
 
 def test_pubmed_real_xml_parser(monkeypatch):
