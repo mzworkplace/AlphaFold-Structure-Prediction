@@ -126,3 +126,9 @@ def test_system_proxy_support(monkeypatch):
     monkeypatch.setattr(network.requests,'Session',CheckSession)
     with pytest.raises(network.NetworkError):network.request('https://example.test',cooldown=0)
     assert seen==[True]
+
+
+def test_protein_scope_uses_actual_transport(server):
+    base,seen,_=server
+    body=network.request_json(base+'/protein',payload={},scope='protein',cooldown=0,retries=0)
+    assert body['choices'][0]['message']['content']=='OK' and seen[0][0]=='/protein'

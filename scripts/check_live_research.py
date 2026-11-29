@@ -27,6 +27,7 @@ for name,fn,query in [('UniProt',agent.uniprot,'gene_exact:EGFR AND organism_id:
     except Exception as exc:report['errors'][name]=str(exc)
 report['authenticated_model_test']='NOT RUN — no commercial model credentials supplied.'
 scientific=report['backends'].get('PubMed',[])+report['backends'].get('Europe PMC',[])
+report['upgrade_tools_success']=bool(report.get('txa') and not report['txa']['offline'] and report['backends'].get('UniProt') and report['backends'].get('RCSB PDB'))
 report['scientific_sources_retrieved']=len(scientific)
 report['success']=any(r['id'].startswith('PMID:') for r in scientific)
 r=literature.SearchResult(report['query'],scientific[:5],[])

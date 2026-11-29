@@ -37,7 +37,7 @@ class Gate:
         if delay > 0: time.sleep(delay)
         self.last = time.monotonic()
 
-GATES = {name: Gate() for name in ('ai','pubmed','europepmc','web','chemical')}
+GATES = {name: Gate() for name in ('ai','pubmed','europepmc','web','chemical','protein')}
 
 def retry_delay(header, attempt):
     """Retry-After is a minimum, not permission to retry earlier than backoff."""

@@ -57,6 +57,7 @@ def preview_row(record,table):
     from .db import TABLES
     allowed={c[0] for c in TABLES[table]['columns']}
     notes=('OFFLINE BUILT-IN / NEEDS VERIFICATION. ' if record['offline'] else 'PubChem resolved. ')
+    if record['name'].casefold()=='tranexamic acid':notes+='Verify trans stereochemistry for synthesis; identity/descriptors reflect the supplied structure. '
     notes+=record['source']['id']+' '+record['source']['url']+'\n'+record['source'].get('abstract','')+'\nRDKit computed: '+str(record['properties'])
     if table=='linkers':
         row=dict(name=record['name'],smiles=record['smiles'],notes=notes,linker_class='Needs classification',pk_role='Needs verification')
