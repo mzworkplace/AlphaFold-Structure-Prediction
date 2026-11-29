@@ -83,12 +83,48 @@
         "abstract": "The CXCR4 gene provides instructions for making a receptor protein that spans the outer membrane of cells, specifically white blood cells and cells in the brain and spinal cord (central nervous system). Learn about this gene and related health conditions.",
         "backend": "Web / bing-rss (DuckDuckGo fallback)"
       }
+    ],
+    "UniProt": [
+      {
+        "id": "UniProt:P00533",
+        "title": "EGFR_HUMAN",
+        "url": "https://www.uniprot.org/uniprotkb/P00533",
+        "abstract": "{\"domains\":[{\"description\":\"Protein kinase\",\"evidences\":[{\"evidenceCode\":\"ECO:0000255\",\"id\":\"PRU00159\",\"source\":\"PROSITE-ProRule\"}],\"location\":{\"end\":{\"modifier\":\"EXACT\",\"value\":979},\"start\":{\"modifier\":\"EXACT\",\"value\":712}},\"type\":\"Domain\"},{\"description\":\"Important for dimerization, phosphorylation and activation\",\"location\":{\"end\":{\"modifier\":\"EXACT\",\"value\":704},\"start\":{\"modifier\":\"EXACT\",\"value\":688}},\"type\":\"Region\"},{\"description\":\"Disordered\",\"evidences\":[{\"evidenceCode\":\"ECO:0000256\",\"id\":\"MobiDB-lite\",\"source\":\"SAM\"}],\"location\":{\"end\":{\"modifier\":\"EXACT\",\"value\":1137},\"start\":{\"modifier\":\"EXACT\",\"value\":1097}},\"type\":\"Region\"},{\"description\":\"\",\"evidences\":[{\"evidenceCode\":\"ECO:0000269\",\"id\":\"19563760\",\"source\":\"PubMed\"},{\"evidenceCode\":\"ECO:0007744\",\"id\":\"2GS7\",\"source\":\"PDB\"},{\"evidenceCode\":\"ECO:0007744\",\"id\":\"3GT8\",\"source\":\"PDB\"},{\"evidenceCode\":\"ECO:0007744\",\"id\":\"4ZSE\",\"source\":\"PDB\"},{\"evidenceCode\":\"ECO:0007744\",\"id\":\"5CNN\",\"source\":\"PDB\"},{\"evidenc [truncated]",
+        "backend": "UniProt"
+      },
+      {
+        "id": "UniProt:C9JYS6",
+        "title": "C9JYS6_HUMAN",
+        "url": "https://www.uniprot.org/uniprotkb/C9JYS6",
+        "abstract": "{\"domains\":[{\"description\":\"Protein kinase\",\"evidences\":[{\"evidenceCode\":\"ECO:0000259\",\"id\":\"PS50011\",\"source\":\"PROSITE\"}],\"location\":{\"end\":{\"modifier\":\"EXACT\",\"value\":926},\"start\":{\"modifier\":\"EXACT\",\"value\":659}},\"type\":\"Domain\"},{\"description\":\"Disordered\",\"evidences\":[{\"evidenceCode\":\"ECO:0000256\",\"id\":\"MobiDB-lite\",\"source\":\"SAM\"}],\"location\":{\"end\":{\"modifier\":\"EXACT\",\"value\":1084},\"start\":{\"modifier\":\"EXACT\",\"value\":1044}},\"type\":\"Region\"},{\"description\":\"\",\"evidences\":[{\"evidenceCode\":\"ECO:0000256\",\"id\":\"PIRSR000619-2\",\"source\":\"PIRSR\"}],\"featureCrossReferences\":[{\"database\":\"ChEBI\",\"id\":\"CHEBI:30616\"}],\"ligand\":{\"id\":\"ChEBI:CHEBI:30616\",\"name\":\"ATP\"},\"location\":{\"end\":{\"modifier\":\"EXACT\",\"value\":673},\"start\":{\"modifier\":\"EXACT\",\"value\":665}},\"type\":\"Binding site\"},{\"description\":\"\",\"evidences\":[{\"evidenceCode\":\"ECO:0000256\",\"id\":\"PIRSR000619-2\",\"source\":\"PIRSR\"},{\"evidenceCode\":\"ECO:0000256\",\"id\":\"PRU10141\",\"source\":\"PROSITE-ProRule\"}],\"featureCrossReferences\" [truncated]",
+        "backend": "UniProt"
+      }
+    ],
+    "RCSB PDB": [
+      {
+        "id": "PDB:2XKN",
+        "title": "Crystal structure of the Fab fragment of the anti-EGFR antibody 7A7",
+        "url": "https://www.rcsb.org/structure/2XKN",
+        "abstract": "{\"assembly_count\":2,\"branched_entity_count\":0,\"cis_peptide_count\":10,\"deposited_atom_count\":8022,\"deposited_branched_entity_instance_count\":0,\"deposited_deuterated_water_count\":0,\"deposited_hydrogen_atom_count\":0,\"deposited_model_count\":1,\"deposited_modeled_polymer_monomer_count\":846 [truncated]",
+        "backend": "RCSB PDB"
+      },
+      {
+        "id": "PDB:2Z4Q",
+        "title": "Crystal structure of a murine antibody FAB 528",
+        "url": "https://www.rcsb.org/structure/2Z4Q",
+        "abstract": "{\"assembly_count\":1,\"branched_entity_count\":0,\"cis_peptide_count\":6,\"deposited_atom_count\":3610,\"deposited_branched_entity_instance_count\":0,\"deposited_deuterated_water_count\":0,\"deposited_hydrogen_atom_count\":0,\"deposited_model_count\":1,\"deposited_modeled_polymer_monomer_count\":437, [truncated]",
+        "backend": "RCSB PDB"
+      },
+      {
+        "id": "PDB:9MVJ",
+        "title": "anti-EGFR designed Fab",
+        "url": "https://www.rcsb.org/structure/9MVJ",
+        "abstract": "{\"assembly_count\":1,\"branched_entity_count\":0,\"cis_peptide_count\":5,\"deposited_atom_count\":3715,\"deposited_branched_entity_instance_count\":0,\"deposited_deuterated_water_count\":0,\"deposited_hydrogen_atom_count\":3209,\"deposited_model_count\":1,\"deposited_modeled_polymer_monomer_count\":4 [truncated]",
+        "backend": "RCSB PDB"
+      }
     ]
   },
-  "errors": {
-    "UniProt": "'protein'",
-    "RCSB PDB": "'protein'"
-  },
+  "errors": {},
   "pubchem_ethanol_identity": "https://pubchem.ncbi.nlm.nih.gov/compound/702",
   "txa": {
     "name": "Tranexamic acid",
@@ -117,6 +153,7 @@
     "errors": []
   },
   "authenticated_model_test": "NOT RUN — no commercial model credentials supplied.",
+  "upgrade_tools_success": true,
   "scientific_sources_retrieved": 8,
   "success": true,
   "prompt_excerpt_bytes": 2079
