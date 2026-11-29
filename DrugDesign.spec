@@ -50,11 +50,23 @@ EXCLUDES = [
 # ---------------------------------------------------------------------------
 # data collection
 # ---------------------------------------------------------------------------
+import os
+from pathlib import Path
+
 datas = []
 binaries = []
 hiddenimports = []
 
-for pkg in ("drugdesign", "rdkit", "Bio", "reportlab", "pyqtgraph"):
+# First-party data: resolve explicitly from the spec directory. (collect_all()
+# cannot locate the repo-local `drugdesign` package while the spec executes.)
+_SPEC_ROOT = Path(globals().get("SPECPATH", os.getcwd()))
+for _sub in ("drugdesign/i18n", "drugdesign/fonts", "drugdesign/assets"):
+    _p = _SPEC_ROOT / _sub
+    if _p.exists():
+        datas.append((str(_p), _sub.replace("\\", "/")))
+
+# Installed packages: data/metadata needed at runtime.
+for pkg in ("rdkit", "Bio", "reportlab", "pyqtgraph"):
     try:
         d, b, h = collect_all(pkg)
         datas += d
