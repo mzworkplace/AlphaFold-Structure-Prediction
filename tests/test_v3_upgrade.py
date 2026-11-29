@@ -110,6 +110,7 @@ def test_uniprot_rcsb_parsers(monkeypatch):
         return {'struct':{'title':'TEST PDB metadata fixture'},'rcsb_entry_info':{'resolution_combined':[2.6]}}
     monkeypatch.setattr(agent,'request_json',fixture)
     assert 'Domain' in agent.uniprot('EGFR')[0]['abstract']
+    assert 'TEST' in agent.uniprot('EGFR')[0]['abstract'] and 'NOT full' in agent.uniprot('EGFR')[0]['abstract']
     assert agent.rcsb('EGFR')[0]['id']=='PDB:1M17'
 
 
@@ -133,3 +134,11 @@ def test_d_and_cycle_real_structure_no_fake_projection():
 def test_unsupported_notation_rejected(proposal):
     row={**proposal,'sequence':'unknown-Gly-Asp','peptide_sequence':'unknown-Gly-Asp','canonical_sequence':''}
     with pytest.raises((ValueError,KeyError)):validate_candidate(row,1,DesignRequest('Breast Cancer','TNBC',target='CXCR4',construct='Bare Peptide Only'))
+
+
+def test_agent_unicode_context_budget_and_source_ids():
+    result=dict(snippets=[{'tool':'uniprot','result':'پروتئین '*300} for _ in range(4)],sources=[{'id':'UniProt:'+str(i),'title':'پروتئین '*80} for i in range(5)])
+    context=agent.context(result)
+    from drugdesign.token_engine import compact
+    assert len(compact(context).encode('utf-8'))<=2800
+    assert context['source_index'][0]['id']=='UniProt:0'

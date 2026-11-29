@@ -12,8 +12,16 @@ def uniprot(query):
     rows=[]
     for r in body.get('results',[])[:2]:
         accession=r['primaryAccession'];features=r.get('features',[])
+        sequence=r.get('sequence',{}).get('value','')
+        domains=[]
+        for feature in features:
+            if feature.get('type') not in ('Domain','Region','Binding site'):continue
+            location=feature.get('location',{})
+            domains.append(feature.get('type','')+' '+clip(feature.get('description',''),55)+' '+str(location.get('start',{}).get('value','?'))+'-'+str(location.get('end',{}).get('value','?')))
+            if len(domains)==3:break
+        excerpt='Sequence prefix (NOT full; length '+str(len(sequence))+'): '+sequence[:80]+'; Domains/regions: '+'; '.join(domains)
         rows.append(dict(id='UniProt:'+accession,title=r.get('uniProtkbId',accession),url='https://www.uniprot.org/uniprotkb/'+accession,
-            abstract=clip(compact({'sequence':r.get('sequence',{}),'domains':[f for f in features if f.get('type') in ('Domain','Region','Binding site')][:4]}),1000),backend='UniProt'))
+            abstract=clip(excerpt,390),backend='UniProt'))
     return rows
 
 def rcsb(query):
@@ -22,7 +30,7 @@ def rcsb(query):
     rows=[]
     for r in body.get('result_set',[])[:3]:
         pid=r['identifier'];detail=request_json('https://data.rcsb.org/rest/v1/core/entry/'+quote(pid,safe=''),scope='protein',timeout=8,retries=0)
-        rows.append(dict(id='PDB:'+pid,title=detail.get('struct',{}).get('title',pid),url='https://www.rcsb.org/structure/'+pid,abstract=clip(compact(detail.get('rcsb_entry_info',{})),300),backend='RCSB PDB'))
+        rows.append(dict(id='PDB:'+pid,title=detail.get('struct',{}).get('title',pid),url='https://www.rcsb.org/structure/'+pid,abstract=clip(compact({'resolution_A':detail.get('rcsb_entry_info',{}).get('resolution_combined'),'experimental_methods':[e.get('method','') for e in detail.get('exptl',[])],'polymer_entities':detail.get('rcsb_entry_info',{}).get('polymer_entity_count'),'scope':'Search hit; target-chain identity must be checked before modeling.'}),290),backend='RCSB PDB'))
     return rows
 
 def local_db(path,query):
@@ -89,10 +97,24 @@ def research(question,settings,*,use_cache=True,path=None,enabled=True,max_steps
             USAGE.note(f'Step {i+1}/4 · {tool}…')
             result,refs,partial=execute(tool,query,settings,use_cache,path)
             sources.extend(refs);errors.extend(partial)
-            snippets.append({'tool':tool,'result':clip(compact(result),520)})
+            snippets.append({'tool':tool,'result':clip_bytes(compact(result),420)})
         except Exception as exc:
             errors.append(tool+': '+str(exc))
             # Failures are context for synthesis, not reasons to hide valid candidates.
             snippets.append({'tool':tool,'error':clip(str(exc),160)})
     dedup={s['id']:s for s in sources}
     return dict(snippets=snippets[:4],sources=list(dedup.values())[:5],errors=errors,steps=len(plan[:4]))
+
+
+def clip_bytes(text,limit):
+    data=str(text).encode('utf-8')
+    return str(text) if len(data)<=limit else data[:limit-16].decode('utf-8','ignore')+' [truncated]'
+
+def context(result):
+    """Scientific context incl. usable citation IDs, <=2800 UTF-8 bytes (~700 English tokens)."""
+    snippets=[{k:clip_bytes(v,420) for k,v in row.items()} for row in result['snippets'][:4]]
+    sources=[{'id':clip_bytes(s['id'],60),'title':clip_bytes(s['title'],65)} for s in result['sources'][:5]]
+    value={'snippets':snippets,'source_index':sources}
+    while len(compact(value).encode('utf-8'))>2800 and value['snippets']:
+        value['snippets'].pop()
+    return value

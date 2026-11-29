@@ -50,7 +50,7 @@ def database_chat(question,table,history,summary,settings,*,search_enabled=True,
         'Use only selected fields. Max 5 entries. All claims provisional. For chemical entries provide a compound name; '
         'the application automatically resolves SMILES and calculates MW/LogP/formula. NEVER ask user for SMILES/MW/LogP. '
         'No speculative specificity/PK numbers. Nonchemical claims need retrieved sources. Fields:'+compact(schema))
-    context={'question':question,'tools':evidence['snippets'],'resolution_warning':resolution_error}
+    context={'question':question,'tools':agent.context(evidence),'resolution_warning':resolution_error}
     text=ai_client.chat([{'role':'system','content':system}]+history_messages(history,summary)+[{'role':'user','content':compact(context)}],settings,task='database',use_cache=use_cache)
     obj=ai_client.parse_json(text)
     if obj.get('table')!=table:raise ValueError('Assistant changed selected table.')
@@ -84,7 +84,7 @@ def design_chat(question,context,history,summary,settings,*,search_enabled=True,
     result=agent.research(target+' peptide '+question,settings,use_cache=use_cache,path=data.get('db_path'),enabled=search_enabled)
     evidence=literature.SearchResult(question,result['sources'],result['errors'])
     system=DESIGN_SYSTEM+' For explanations return Markdown prose; for design/refinement return the exact candidate JSON contract. Missing literature never prevents a de novo hypothesis.'
-    data.pop('db_path',None);data['question']=question;data['tools']=result['snippets']
+    data.pop('db_path',None);data['question']=question;data['tools']=agent.context(result)
     # Refinements need the same output budget as the Generate button (not the shorter prose cap).
     text=ai_client.chat([{'role':'system','content':system}]+history_messages(history,summary)+[{'role':'user','content':compact(data)}],settings,task='design_chat',use_cache=use_cache)
     obj=extract_candidates(text)
