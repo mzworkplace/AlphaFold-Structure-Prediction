@@ -82,7 +82,7 @@ LIVE SCIENTIFIC AND WEB SEARCH
 ------------------------------
 Both tabs have Enable Web & Literature Search and Search Only (no AI tokens).
 PubMed E-utilities and Europe PMC require no key. General web defaults to a
-zero-key DuckDuckGo HTML search. Settings optionally supports Tavily, Serper
+zero-key DuckDuckGo HTML search, with a Bing RSS fallback on bot challenges. Settings optionally supports Tavily, Serper
 or Brave with a separately encrypted search key. General search engines may
 rate-limit or present bot challenges; partial failures are shown explicitly.
 Search snippets/metadata are not proof of a chemical or therapeutic claim.

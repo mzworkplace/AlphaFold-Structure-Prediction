@@ -108,3 +108,21 @@ def test_extractive_key_findings_and_motifs():
     assert 'CXCR4 binding affinity' in excerpt and 'RRRRR' in excerpt
     context=literature.SearchResult('CXCR4',[{**SOURCE,'abstract':text}],[]).context()
     assert context[0]['motifs']=='RRRRR'
+
+
+def test_zero_key_web_fallback(monkeypatch):
+    def page(url,**kwargs):
+        if 'duckduckgo' in url:return '<html>Bot challenge fixture</html>'
+        return '<rss><channel><item><title>TEST scientific source</title><link>https://example.org/paper</link><description>Fixture snippet</description></item></channel></rss>'
+    monkeypatch.setattr(literature,'request',page)
+    rows=literature.web_search('TEST',{'web_provider':'duckduckgo'})
+    assert len(rows)==1 and 'bing-rss' in rows[0]['backend']
+    assert rows[0]['abstract']=='Fixture snippet'
+
+
+def test_search_title_relevance_ranking(monkeypatch,tmp_path):
+    monkeypatch.setattr(literature,'ResponseCache',lambda:ResponseCache(tmp_path/'cache.db'))
+    monkeypatch.setattr(literature,'pubmed',lambda q:[{**SOURCE,'id':'PMID:1','title':'Ocular biomarkers','abstract':'CXCR4 mentioned once'}])
+    monkeypatch.setattr(literature,'europe_pmc',lambda q:[{**SOURCE,'id':'PMID:2','title':'CXCR4 peptide ligand optimization','abstract':'Binding and sequence design'}])
+    rows=literature.search('CXCR4 peptide ligand',{},use_cache=False,include_web=False).sources
+    assert rows[0]['id']=='PMID:2'

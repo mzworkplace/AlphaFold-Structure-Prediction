@@ -5,7 +5,7 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 from drugdesign import literature
 from drugdesign.token_engine import compact
 report={'query':'CXCR4 peptide ligand','backends':{},'errors':{}}
-for name,fn in [('PubMed',literature.pubmed),('Europe PMC',literature.europe_pmc),('DuckDuckGo',lambda q:literature.web_search(q,{'web_provider':'duckduckgo'}))]:
+for name,fn in [('PubMed',literature.pubmed),('Europe PMC',literature.europe_pmc),('Zero-key Web (DuckDuckGo/Bing RSS)',lambda q:literature.web_search(q,{'web_provider':'duckduckgo'}))]:
     try:
         rows=fn(report['query']);report['backends'][name]=rows
         if not rows:report['errors'][name]='No results returned.'

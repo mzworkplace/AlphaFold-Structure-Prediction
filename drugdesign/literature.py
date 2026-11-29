@@ -93,7 +93,7 @@ class _DDG(HTMLParser):
 def web_search(query,settings):
     provider=settings.get('web_provider','duckduckgo');key=settings.get('web_api_key','')
     if provider=='none':return []
-    headers={};payload=None
+    headers={};payload=None;used_backend=provider
     if provider=='tavily':
         if not key:raise ValueError('Tavily search requires a key; choose DuckDuckGo for zero-key web search.')
         url='https://api.tavily.com/search';payload={'api_key':key,'query':query,'max_results':3,'include_answer':False}
@@ -107,12 +107,21 @@ def web_search(query,settings):
     else:
         html=request('https://html.duckduckgo.com/html/?'+urlencode({'q':query}),headers={'User-Agent':'DrugDesign/3.0 scientific reference lookup'},scope='web',timeout=15,retries=1,max_bytes=1_000_000)
         parser=_DDG();parser.feed(html);rows=parser.rows
-        if not rows:raise ValueError('DuckDuckGo returned no results or a bot challenge. Literature backends remain available.')
+        if not rows:
+            # DDG frequently presents cloud/VPN bot challenges; retain a zero-key web path.
+            rss=request('https://www.bing.com/search?'+urlencode({'q':query,'format':'rss'}),
+                        scope='web',timeout=15,retries=1,max_bytes=1_000_000)
+            root=ET.fromstring(rss)
+            rows=[{'title':n.findtext('title',''),'url':n.findtext('link',''),
+                   'snippet':re.sub('<[^>]+>',' ',n.findtext('description',''))}
+                  for n in root.findall('.//item')[:3]]
+            used_backend='bing-rss (DuckDuckGo fallback)'
+            if not rows:raise ValueError('Both DuckDuckGo and Bing RSS returned no results/challenges. Use a keyed web provider or literature search.')
     results=[]
     for row in rows[:3]:
         url=row.get('url') or row.get('link','')
         if not url.startswith('https://'):continue
-        results.append(asdict(Source('WEB:'+str(len(results)+1),row.get('title',''),url,row.get('content') or row.get('snippet') or row.get('description',''),'Web / '+provider)))
+        results.append(asdict(Source('WEB:'+str(len(results)+1),row.get('title',''),url,row.get('content') or row.get('snippet') or row.get('description',''),'Web / '+used_backend)))
     return results
 
 def search(query,settings=None,*,use_cache=True,include_web=True):
@@ -135,7 +144,12 @@ def search(query,settings=None,*,use_cache=True,include_web=True):
             except Exception as exc:errors.append(name+': '+str(exc))
     seen=set();dedup=[]
     # Prefer abstracts over metadata-only entries sharing a PMID.
-    results.sort(key=lambda r:not bool(r['abstract']))
+    terms={t.lower() for t in re.findall(r'[A-Za-z0-9-]{3,}',query)}-{'the','and','for','with'}
+    def relevance(row):
+        title=row['title'].lower();abstract=row['abstract'].lower()
+        score=sum(3*(term in title)+(term in abstract) for term in terms)
+        return (-score,not bool(row['abstract']))
+    results.sort(key=relevance)
     for row in results:
         if row['id'] in seen:continue
         seen.add(row['id']);dedup.append(row)
