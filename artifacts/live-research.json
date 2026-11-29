@@ -1,0 +1,123 @@
+{
+  "query": "CXCR4 peptide ligand",
+  "backends": {
+    "PubMed": [
+      {
+        "id": "PMID:36442720",
+        "title": "CXCL12/CXCR4: An amazing challenge and opportunity in the fight against fibrosis.",
+        "url": "https://pubmed.ncbi.nlm.nih.gov/36442720/",
+        "abstract": "Fibrosis is a pathological process caused by abnormal wound healing response, which often leads to excessive deposition of extracellular matrix, distortion of organ architecture, and loss of organ function. Aging is an important risk factor for the development of organ fibrosis. C-X-C receptor 4 (CXCR4) is the predominant chemokine receptor on fibrocytes, C-X-C motif ligand 12 (CXCL12) is the only ligand of CXCR4. Accumulated evidence have confirmed that CXCL12/CXCR4 can be involved in multiple pathological mechanisms in fibrosis, such as inflammation, immunity, epithelial-mesenchymal transition, and angiogenesis. In addition, CXCL12/CXCR4 have also been shown to improve fibrosis levels in many organs including the heart, liver, lung and kidney; thus, they are promising targets for anti-fibrotic therapy. Notably, inhibitors of CXCL12 or CXCR4 also play an important role in various fibrosis-related diseases. In summary, this review systematically summarizes the role of CXCL12/CXCR4 in fibrosis, and this information is of great significance for understanding CXCL12/CXCR4. This will also contribute to the design of further studies related to CXCL12/CXCR4 and fibrosis, and shed light on potential therapies for fibrosis.",
+        "backend": "PubMed"
+      },
+      {
+        "id": "PMID:37876509",
+        "title": "Biomarkers of ocular allergy and dry eye disease.",
+        "url": "https://pubmed.ncbi.nlm.nih.gov/37876509/",
+        "abstract": "The most common disorders of the ocular surface are dry eye disease (DED) and ocular allergy (OA). These conditions are frequently coexisting with or without a clinical overlap and can cause a severe impact on the patient's quality of life. Therefore, it can sometimes be hard to distinguish between DED and OA because similar changes and manifestations may be present. Atopic patients can also develop DED, which can aggravate their manifestations. Moreover, patients with DED can develop ocular allergies, so these two pathological entities of the ocular surface can be considered as mutual conditions that share the same background. Nowadays, by using different techniques to collect tissue from ocular surfaces, the changes in molecular homeostasis can be detected and this can lead to a precise diagnosis. The article provides an up-to-date review of the various ocular surface biomarkers that have been identified in DED, OA, or both conditions. Abbreviations: DED = dry eye disease, OA = ocular allergy, SS = Sjogren syndrome, TBUT = tear break up time, TFO = tear film osmolarity, AKC = Atopic keratoconjunctivitis, ANXA1 = Annexin 1, ANXA11 = Annexin 11, CALT = Conjunctival associated lymphoid tissue, CCL2/MIP-1 = Chemokine (C-C motif) ligand2/Monocyte chemoattractant protein 1, CCL3/MIP-1α = Chemokine (C-C motif) ligand 3/Macrophage inflammatory protein 1 alpha, CCL4/MIP-1β = Chemokine (C-C motif) ligand 4/Macrophage inflammatory protein 1 beta, CCL5/RANTES = Chemokine (C-C motif) ligand 5 /Regulated on Activation, Normal T cell Expressed and Secreted, CCR2 = Chemokine (C-C motif) receptor 2, CCR5 = Chemokine (C-C motif) receptor 5, CD3+ = Cluster of differentiation 3 positive, CD4+ = Cluster of differentiation 4 positive, CD8+ = Cluster of differentiation 8 positive, CGRP = Calcitonin-gene-related peptide, CX3CL1 C-X3 = C motif -chemokine ligand 1 /Fractalkine, CXCL8 = Chemokine (C-X-C motif) ligand 8, CXCL9 = Chemokine (C-X-C motif) ligand 9, CXCL10 = Chemokine (C-X-C motif) ligand 10, CXCL11 = Chemokine (C-X-C motif) ligand 11, CXCL12 = Chemokine (C-X-C motif) ligand 12, CXCR4 = Chemokine (C-X-C motif) receptor 4, EGF = Epidermal growth factor, HLA-DR = Human leukocyte antigen-D-related, ICAM-1 = Intercellular adhesion molecule 1, IFN-γ = Interferon-gamma, IgG = Immunoglobulin G, IgE = Immunoglobulin E, IL-1 = Interleukin-1, IL-1α = Interleukin-1 alpha, IL-1β = Interleukin-1 beta, CGRP = Calcitonin-Gene-Related Peptide, IL-3 = Interleukin-3, IL-4 = Interleukin-4, IL-6 = Interleukin-6, IL-8 = Interleukin-8, IL-10 = Interleukin-10, IL-17 = Interleukin-17, IL-17A = Interleukin-17A, LPRR3 = Lacrimal proline-rich protein 3, LPRR4 = Lacrimal proline-rich protein 4, MUC5AC = Mucin 5 subtype AC, oligomeric mucus/gel-forming, MUC16 = Mucin 16, OCT = Optical coherence tomography, OGVHD = Ocular graft versus host disease, PAX6 = Paired-box protein 6, VKC = Vernal keratoconjunctivitis, TGF-β = Transforming growth factor β, S100 = proteins Calcium activated signaling proteins, Th1 = T helper 1 cell, Th17 = T helper 17 cell, MGD = Meibomian gland dysfunction, TFOS = Tear film and ocular surface society, SS-KCS = Keratoconjunctivitis Sicca, MMP-9 = Matrix metalloproteinase 9, MMP-1 = Matrix metalloproteinase 1, ZAG = Zinc alpha glycoprotein, CBA = Cytometric bead array, MALDI TOF-MS = matrix assisted laser desorption ionization-time of flight, SELDI TOF-MS = surface-enhanced laser desorption ionization-time of flight, IVCM = in vivo confocal microscopy, AS-OCT = anterior segment optical coherence tomography, iTRAQ = Isobaric tags for relative and absolute quantitation, LC-MS = Liquid chromatography-mass spectrometry, LCN-1 = lipocalin 1, PIP = prolactin induced protein, NGF = Nerve growth factor, PRR4 = proline rich protein 4, VIP = Vasoactive intestinal peptide, ELISA = enzyme linked immunoassay, TNF-α = tumor necrosis factor alpha, PAC = perennial allergic conjunctivitis, SAC = seasonal allergic conjunctivitis, IC = impression cytology, RT-PCR = reverse transcription polymerase chain reaction, PCR = polymerase chain reaction, APCs = antigen-presenting cells, NK cells = natural killer cells, HEL = hexanoyl-lysine, 4-HNE = 4-hydroxy-2-nonenal, MDA = malondialdehyde.",
+        "backend": "PubMed"
+      },
+      {
+        "id": "PMID:25801155",
+        "title": "Ligand selectivity of a synthetic CXCR4 mimetic peptide.",
+        "url": "https://pubmed.ncbi.nlm.nih.gov/25801155/",
+        "abstract": "The chemokine receptor CXCR4 belongs to the family of seven-transmembrane G-protein coupled receptors (GPCRs). It is activated by its natural ligand SDF-1α. In addition, CXCR4, along with CCR5, serve as coreceptors during HIV-1 entry into its target cell. Recently, we introduced a CXCR4 mimetic peptide, termed CX4-M1, which presents the three extracellular loops (ECLs) of the receptor. CX4-M1 was shown to selectively bind to gp120 of X4-tropic, that is, CXCR4 using, HIV-1, as well as to peptides that present the V3-loops of these gp120 proteins. Furthermore, CX4-M1 selectively inhibits infection of cells with X4-tropic HIV-1. We have now adapted the sequence of the ECLs presented by CX4-M1 to the recently published crystal structure of CXCR4. The binding behavior, as well as the effect on HIV-1 infection, of the resulting peptide (CX4-Mc) was very similar to CX4-M1, validating retrospectively the original design of CX4-M1. A peptide presenting the ECLs of CCR5 (CR5-M), on the other hand, did neither bind to gp120 from X4-tropic HIV-1, nor did it inhibit infection of cells with X4-tropic HIV-1. Furthermore, we could show that CX4-M1, as well as CX4-Mc, but not CR5-M, are selectively recognized by anti-CXCR4 antibodies, bind to SDF-1α, and also inhibit SDF-1α signaling, extending the scope of selective functional CXCR4 mimicry through CX4-M1.",
+        "backend": "PubMed"
+      }
+    ],
+    "Europe PMC": [
+      {
+        "id": "PMID:42906152",
+        "title": "A Dual-Action CXCR4-Targeted Peptide-Drug Conjugate Engineered to Enhance Antitumor Efficacy and Mitigate Myelosuppression in Pancreatic Cancer.",
+        "url": "https://pubmed.ncbi.nlm.nih.gov/42906152/",
+        "abstract": "Gemcitabine (GEM) is a first-line therapeutic option for pancreatic cancer; however, it has low efficacy due to rapidly developed drug resistance and severe dose-limiting myelosuppression. To enhance its therapeutic effect, this study developed a novel peptide-drug conjugate using a CXCR4 antagonistic peptide as the targeting head and gemcitabine as the drug payload, based on the characteristics of pancreatic tumor cells highly expressing CXCR4 that mediates immunosuppression and tumor progression through interaction with its specific ligand CXCL12. The therapeutic effect of the conjugate (P12-GEM) was investigated using pancreatic ductal adenocarcinoma cell lines and an orthotopic pancreatic cancer mouse model. Its myelosuppressive effect was assessed from the perspective of hematological toxicity profiles. The results showed that P12-GEM maintained a cell-killing capability comparable to that of GEM while effectively inhibiting the phosphorylation of Erk and P38, thereby reducing CXCL12-mediated tumor cell migration and adhesion to stromal cells. In a tumor-bearing mouse model, P12-GEM demonstrated superior antitumor efficacy compared to GEM and significantly extended animal survival. Moreover, P12-GEM reduced the proportion of tumor-associated macrophages and increased the infiltration of CD8+ T cells in the tumor microenvironment without reducing platelet and white blood cell counts in the peripheral blood. In summary, P12-GEM possesses dual functions of CXCR4 antagonism and tumor cell killing, contributing to reversal of the immunosuppressive microenvironment and alleviation of myelotoxicity.",
+        "backend": "Europe PMC"
+      },
+      {
+        "id": "PMID:42761419",
+        "title": "Optimization of next-generation CXCR4 ligands for radiotheranostic applications.",
+        "url": "https://pubmed.ncbi.nlm.nih.gov/42761419/",
+        "abstract": "Radiotheranostic agents enable paired diagnostic imaging and targeted radiopharmaceutical therapy through the selection of appropriate radioisotopes. Radiotheranostics are typically composed of a targeting vector, a chelator or prosthetic group for radiolabeling and an optional linker for optimizing their pharmacokinetic properties. The chemokine receptor 4 (CXCR4) is a promising target for molecular imaging and therapy across a broad range of pathological conditions, including cancer, cardiovascular disorders, infectious and autoimmune diseases. The elucidation of CXCR4 crystal structures, together with extensive structure-activity relationship studies, has accelerated the design of novel small molecule and peptide-based CXCR4-targeted radiopharmaceuticals. These molecules have served as scaffolds that can be chemically modified to optimize their pharmacokinetic properties and maximize accumulation at the target organ. In oncology, the peptide-based theranostic pair Pentixafor/Pentixather has advanced into early-stage clinical evaluations for imaging and therapy. This review summarizes the current landscape of CXCR4 radiopharmaceuticals, and highlights key structural features and chemical modifications that lead to enhanced receptor affinity as well as improved pharmacokinetic and  in vivo  targeting properties for theranostic applications.",
+        "backend": "Europe PMC"
+      },
+      {
+        "id": "PMID:43093689",
+        "title": "Targeted Radiopharmaceuticals for Synovitis: Emerging Molecular Imaging and Theranostic Perspectives.",
+        "url": "https://pubmed.ncbi.nlm.nih.gov/43093689/",
+        "abstract": "The management of rheumatoid arthritis and related inflammatory arthropathies is evolving from late structural assessment toward early molecular phenotyping of synovitis. Target-specific radiopharmaceuticals for positron emission tomography (PET) and single-photon emission computed tomography (SPECT) now permit non-invasive detection of activated fibroblast-like synoviocytes, inflammatory macrophages, chemokine-driven immune-cell trafficking, angiogenesis, and mitochondrial stromal activation. This review analyzes the radiochemical basis of synovitis imaging, beginning with the radionuclide-dependent behavior of  11 C,  68 Ga,  64 Cu, [Al 18 F] 2+ , and  99m Tc, and then linking these properties to chelator selection, covalent radiolabeling, labeling conditions, and pharmacokinetics. The review further examines the development of radioligands targeting fibroblast activation protein (FAP), integrin α v β 3 , folate receptor beta (β-FR), CXCR4, and the 18 kDa translocator protein (TSPO). It covers FAP-inhibitor scaffolds, RGD-based integrin probes, pteroyl-glutamate folate conjugates, CXCR4 antagonists, and TSPO heteroaromatic ligands. Clinical and translational datasets are discussed in relation to disease-activity evolution, treatment-response monitoring, and differentiation of stromal activation, macrophage infiltration, angiogenesis, and immune-cell recruitment. Finally, the review integrates kinetic modeling and dosimetric translation, emphasizing absorbed-dose estimation as a perspective on therapeutic optimization and safety constraints for emerging β-emitting and α-emitting synovial theranostics,  177 Lu and  225 Ac. Collectively, these developments define a bench-to-bedside framework for rheumatology precision medicine, in which radiopharmaceutical chemistry, molecular imaging, clinical trial evidence, and patient-specific dosimetry converge to guide diagnosis, therapeutic selection, and future targeted synovial micro-radioresection.",
+        "backend": "Europe PMC"
+      },
+      {
+        "id": "PMID:42656703",
+        "title": "Single cell mapping of B and T cell dynamics in breast cancer lymph node metastasis.",
+        "url": "https://pubmed.ncbi.nlm.nih.gov/42656703/",
+        "abstract": "Metastatic breast cancer remains difficult to cure, and the way B and T lymphocytes adapt across metastatic niches especially under therapy remains insufficiently defined. Clarifying compartment specific immune remodeling may help explain resistance to PD-1/PD-L1 blockade and identify actionable targets. We performed an integrated meta-analysis of single cell RNA-seq datasets from normal breast tissue, primary tumors, tumor-draining lymph nodes (TLNs), and peripheral blood mononuclear cells (PBMCs), focusing on B and Tcell states. Immune composition differed notably by compartment. Tumors were enriched for effector CD8 states (CD8 cytotoxic 20.1%; CD8 activated 13.5%), whereas TLNs preserved larger naïve and memory reservoirs (CD4 naïve 40.7%; B naïve 11.4%; B memory 12.0%) and contained a higher B cell fraction than tumors (39.6% vs. 19.5%). Post therapy, PBMCs and TLNs showed increased BTLA-HVEM (TNFRSF14) checkpoint signaling and enhanced MIF-CD74 interactions with a shift from CD44 toward CXCR4, consistent with CXCR4 driven migratory and survival programs. In TLNs, TNFRSF14 signaling was unidirectional (B→T), absent in the reverse direction, and not detected in tumors. Clinically, higher tumor CXCR4 combined with lower TNFRSF14 was associated with shorter progression free survival in TCGA-BRCA, most evident in node positive, early stage disease. To target the BTLA-HVEM checkpoint axis, we performed structure guided  de novo  peptide design using the native HVEM (23-39) peptide as an active structural template, followed by docking and molecular dynamics simulations. The optimized De novo-P2 peptide showed stable and favorable interactions at the BTLA interface, supporting its potential as a competitive modulator of BTLA-HVEM signaling. These data define niche specific lymphocyte remodeling and implicate BTLA-HVEM and CXCL12-CXCR4 as candidate biomarkers and therapeutic targets linked to PD-1/PD-L1 resistance.",
+        "backend": "Europe PMC"
+      },
+      {
+        "id": "PMID:42653874",
+        "title": "Proadrenomedullin N-Terminal 20 Peptide (PAMP) Increases Proliferation and Induces Cytoskeleton Remodeling in Melanoma Cells Through the CXCR7/CXCR4/β-Arrestin Axis.",
+        "url": "https://pubmed.ncbi.nlm.nih.gov/42653874/",
+        "abstract": "Growth factors are molecules that interact with specific membrane receptors and induce cellular proliferation. In malignancy, this growth factor-receptor interaction constitutes one of the \"hallmarks of cancer\" and may result in uncontrolled cell growth. Proadrenomedullin N-terminal 20 peptide (PAMP) derives from proadrenomedullin and acts as an angiogenic peptide, and recent studies suggest it may be a tumor growth factor. In addition, it has been suggested that CXCR7 may be PAMP's membrane receptor in particular cell types. Here, we combined advanced docking and molecular dynamic simulation studies to evaluate PAMP's binding to CXCR7. Then, we used two melanoma cell lines and checked whether PAMP influences their shape, proliferation, migration, and invasion capacities. The signal transduction activated by PAMP was tested by Western blotting, and receptor involvement was investigated with specific inhibitors. This study shows that PAMP binds to active site 1 of CXCR7. It also increases melanoma cell proliferation through an autocrine growth loop. In contrast, PAMP reduced migration and invasion of these cells in a dose-dependent manner. PAMP was also responsible for modifying the actin cytoskeleton of both cell lines, producing a more elongated morphology. In addition, the presence of PAMP elevated ERK and AKT phosphorylation and increased CXCR7 and β-arrestin expression. Furthermore, specific inhibitors confirmed that these effects are mediated by the CXCR7/CXCR4/β-arrestin axis. In summary, we have shown that PAMP acts as a growth factor for melanoma cells while reducing their migration and invasion potential. These effects seem to be mediated by the CXCR7/CXCR4/β-arrestin axis. Altogether, these results suggest that PAMP inhibitors may be used as antitumor agents in melanoma.",
+        "backend": "Europe PMC"
+      }
+    ],
+    "Zero-key Web (DuckDuckGo/Bing RSS)": [
+      {
+        "id": "WEB:1",
+        "title": "CXCR4 - Wikipedia",
+        "url": "https://en.wikipedia.org/wiki/CXCR4",
+        "abstract": "CXCR4 is one of several chemokine co-receptors that HIV can use to infect CD4+ T cells. HIV isolates that use CXCR4 are traditionally known as T-cell tropic isolates.",
+        "backend": "Web / bing-rss (DuckDuckGo fallback)"
+      },
+      {
+        "id": "WEB:2",
+        "title": "CXCR4 Chemokine Receptor Overview: Biology, Pathology and Applications ...",
+        "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC3563074/",
+        "abstract": "CXCR4 is an unusual chemokine receptor by virtue of having expanded roles beyond leukocyte recruitment, including fundamental processes such as the development of the hematopoietic, cardiovascular, and nervous systems during embryogenesis.",
+        "backend": "Web / bing-rss (DuckDuckGo fallback)"
+      },
+      {
+        "id": "WEB:3",
+        "title": "CXCR4 gene: MedlinePlus Genetics",
+        "url": "https://medlineplus.gov/genetics/gene/cxcr4/",
+        "abstract": "The CXCR4 gene provides instructions for making a receptor protein that spans the outer membrane of cells, specifically white blood cells and cells in the brain and spinal cord (central nervous system). Learn about this gene and related health conditions.",
+        "backend": "Web / bing-rss (DuckDuckGo fallback)"
+      }
+    ]
+  },
+  "errors": {
+    "UniProt": "'protein'",
+    "RCSB PDB": "'protein'"
+  },
+  "pubchem_ethanol_identity": "https://pubchem.ncbi.nlm.nih.gov/compound/702",
+  "txa": {
+    "name": "Tranexamic acid",
+    "smiles": "NCC1CCC(C(=O)O)CC1",
+    "properties": {
+      "mw": 157.21,
+      "exact_mass": 157.1103,
+      "logp": 0.84,
+      "tpsa": 63.32,
+      "hbd": 2,
+      "hba": 2,
+      "rotatable_bonds": 2,
+      "frac_sp3": 0.875,
+      "rings": 1,
+      "formula": "C8H15NO2",
+      "charge": 0
+    },
+    "source": {
+      "id": "CID:5526",
+      "title": "Tranexamic acid",
+      "url": "https://pubchem.ncbi.nlm.nih.gov/compound/5526",
+      "abstract": "4-(aminomethyl)cyclohexane-1-carboxylic acid",
+      "backend": "PubChem"
+    },
+    "offline": false,
+    "errors": []
+  },
+  "authenticated_model_test": "NOT RUN — no commercial model credentials supplied.",
+  "scientific_sources_retrieved": 8,
+  "success": true,
+  "prompt_excerpt_bytes": 2079
+}

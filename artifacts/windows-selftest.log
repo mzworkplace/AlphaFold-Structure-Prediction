@@ -1,0 +1,18 @@
+PASS curated SQLite seed and receptor catalog
+PASS strict AI gate / no heuristic fallback
+PASS real RDKit and Biopython descriptors
+PASS bundled QSS / icons / translation assets
+PASS v3 Gemini native/compatible normalization + shared five-token ping
+PASS v3 context limits / SQLite cache / reported usage accounting
+PASS GUI startup / resizable database / inspector
+INFO 16 appearance toggles: 2.594s; widget identities preserved; no SQLite queries
+PASS theme/language reentrancy regression + RTL stress
+PASS target selector / integrated chat / custom provider controls
+INFO GUI heartbeat during background task: 30 ticks
+PASS non-blocking task heartbeat
+PASS real 2D SVG and 3D ETKDG embedding
+INFO CONTROLLED Trop-2 button: 5/5; empty refs accepted; local peptide descriptors and automatic 2D/3D
+INFO CONTROLLED Persian EGFR chat: JSON hidden; 5/5 table sync; first-row rationale and automatic peptide views
+INFO CONTROLLED TXA: automatic built-in fallback + RDKit + Markdown/RTL + approved atomic insert; no manual chemistry fields
+PASS v3 upgrade controlled Trop-2 / Persian EGFR / TXA workflows
+RESULT 12/12 checks passed
