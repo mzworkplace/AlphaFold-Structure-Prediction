@@ -277,6 +277,8 @@ def main():
             win.navigate(2);app.processEvents()
             win.grab().save(str(Path(user_data_dir())/'DrugDesign_v3_databases.png'))
         except Exception:pass
+        win.design.view3d.set_smiles('');win.databases.view3d.set_smiles('')
+        app.processEvents()
         wait_until(lambda:POOL.activeThreadCount()==0)
         app.processEvents();win.close();app.processEvents()
     _emit(f'RESULT {len(checks)-len(failures)}/{len(checks)} checks passed')

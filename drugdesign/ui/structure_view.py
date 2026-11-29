@@ -128,11 +128,14 @@ class Structure3DView(QWidget):
         self._coords = None
         self.tasks = Tasks(self)
         self._revision = 0
+        self.auto_timer=QTimer(self);self.auto_timer.setSingleShot(True)
+        self.auto_timer.timeout.connect(lambda:self._auto_generate(self._revision))
 
     def set_smiles(self, smiles: str) -> None:
         self._revision += 1
         self._smiles = smiles or ""
         self._coords = None
+        self.auto_timer.stop()
         self._clear_gl()
         from drugdesign.i18n import tr
         if not self._smiles:
@@ -142,13 +145,12 @@ class Structure3DView(QWidget):
         self._btn.setEnabled(True)
         self._btn.show()
         self._info.setText("Preparing peptide 3D conformer…")
-        revision=self._revision
-        QTimer.singleShot(0,lambda:self._auto_generate(revision))
+        self.auto_timer.start(0)
 
     def _auto_generate(self,revision):
         if revision!=self._revision or not self._smiles:return
         if self.tasks.jobs:
-            QTimer.singleShot(100,lambda:self._auto_generate(revision));return
+            self.auto_timer.start(100);return
         self._generate()
 
     def _clear_gl(self) -> None:

@@ -99,6 +99,7 @@ class ChatPanel(QGroupBox):
             cursor.setBlockFormat(fmt);block=block.next()
         cursor=self.log.textCursor();cursor.movePosition(QTextCursor.End)
         cursor.insertText('\n\n'+role+':\n')
+        cursor.setBlockFormat(doc.begin().blockFormat())
         cursor.insertFragment(QTextDocumentFragment(doc));self.log.setTextCursor(cursor)
         self.log.ensureCursorVisible()
 

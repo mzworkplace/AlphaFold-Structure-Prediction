@@ -109,7 +109,6 @@ class DatabasePage(QWidget):
         root.addWidget(self.chat)
         self.preview=QGroupBox('Preview & Add to Database · review identity, structure and verification status')
         pl=QVBoxLayout(self.preview); self.proposal=QPlainTextEdit(); self.proposal.setMaximumHeight(160); pl.addWidget(self.proposal)
-        from .structure_view import Structure2DView
         self.preview_structure=Structure2DView();self.preview_structure.setMaximumHeight(180);pl.addWidget(self.preview_structure)
         self.approve=QPushButton('Validate with RDKit & Add to Database'); pl.addWidget(self.approve); root.addWidget(self.preview); self.preview.hide()
         self.approve.clicked.connect(self._approve)
