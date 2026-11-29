@@ -4,12 +4,16 @@ on:
   push:
     branches:
       - arena/85a5b51d-alphafold-structure-prediction
+    paths-ignore:
+      - "artifacts/**"
   workflow_dispatch:
 
 jobs:
   build:
     runs-on: windows-latest
     timeout-minutes: 60
+    permissions:
+      contents: write
 
     steps:
       - name: Checkout
@@ -73,3 +77,18 @@ jobs:
           path: dist/DrugDesign.exe
           if-no-files-found: error
           retention-days: 14
+
+      - name: Publish exe for retrieval (git transport)
+        shell: bash
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          mkdir -p artifacts
+          cp dist/DrugDesign.exe artifacts/DrugDesign.exe
+          git add -f artifacts/DrugDesign.exe
+          if git diff --cached --quiet; then
+            echo "no binary change to publish"
+          else
+            git commit -m "ci: DrugDesign.exe for ${{ github.sha }} (build artifact)"
+            git push origin HEAD:${{ github.ref_name }}
+          fi
