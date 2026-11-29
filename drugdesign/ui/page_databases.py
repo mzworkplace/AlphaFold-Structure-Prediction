@@ -148,8 +148,16 @@ class DatabasePage(QWidget):
     def _select(self):
         i=self.grid.currentRow()
         if not 0<=i<len(self.rows):return
-        r=self.rows[i]; self.details.setPlainText(json.dumps(r,ensure_ascii=False,indent=2))
-        self.view2d.set_smiles(r.get('smiles') or ''); self.view3d.set_smiles(r.get('smiles') or '')
+        table=self.current_table; rid=self.rows[i]['id']; generation=self._generation
+        def show(record):
+            if generation!=self._generation or self.current_table!=table:return
+            current=self.grid.currentRow()
+            if not 0<=current<len(self.rows) or self.rows[current]['id']!=rid:return
+            if record:
+                self.details.setPlainText(json.dumps(record,ensure_ascii=False,indent=2))
+                smi=record.get('smiles') or record.get('motif_smiles') or ''
+                self.view2d.set_smiles(smi); self.view3d.set_smiles(smi)
+        self.tasks.submit(lambda:database_job(self.path,lambda db:db.get_row(table,rid)),show,self._error)
 
     def _write(self,fn,done=None):
         self.busy.start('Validating / updating database…')
@@ -172,9 +180,13 @@ class DatabasePage(QWidget):
     def edit_row(self):
         i=self.grid.currentRow()
         if not 0<=i<len(self.rows):return
-        row=dict(self.rows[i]); table=self.current_table; dlg=RowDialog(table,row,self)
-        if dlg.exec()==QDialog.Accepted:
-            data=dlg.values(); self._write(lambda db:db.update(table,row['id'],data))
+        rid=self.rows[i]['id']; table=self.current_table
+        def edit(row):
+            if not row:return
+            dlg=RowDialog(table,row,self)
+            if dlg.exec()==QDialog.Accepted:
+                data=dlg.values(); self._write(lambda db:db.update(table,rid,data))
+        self.tasks.submit(lambda:database_job(self.path,lambda db:db.get_row(table,rid)),edit,self._error)
 
     def delete_row(self):
         i=self.grid.currentRow()
@@ -210,7 +222,7 @@ class DatabasePage(QWidget):
             'For adding records return ONLY JSON {"table": "...", "entries": [{...}]}. '
             'Use exactly one supported table and fields from schema. Every entry requires provenance and '
             'uncertainties in notes (or reference_notes for cancers). Chemical entries require complete valid SMILES. '
-            'For cyclic target motifs use cancers table motif_sequence and reference_notes, not a fabricated SMILES column. '
+            'For cyclic target motifs use cancers table motif_sequence, motif_smiles and reference_notes. '
             'User reviews all proposals before insertion; never execute SQL. Schema: '+json.dumps(schema)+
             '\nSelected table: '+self.current_table)
 

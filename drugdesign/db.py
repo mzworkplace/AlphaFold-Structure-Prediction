@@ -64,7 +64,7 @@ CREATE TABLE IF NOT EXISTS subtype_targets (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     subtype_id INTEGER NOT NULL REFERENCES cancer_subtypes(id) ON DELETE CASCADE,
     receptor_id INTEGER NOT NULL REFERENCES receptors(id) ON DELETE CASCADE,
-    motif_name TEXT, motif_sequence TEXT, mechanism TEXT,
+    motif_name TEXT, motif_sequence TEXT, motif_smiles TEXT, mechanism TEXT,
     optimal_length INTEGER, reference_notes TEXT
 );
 CREATE TABLE IF NOT EXISTS linkers (
@@ -135,13 +135,14 @@ TABLES: dict[str, dict[str, Any]] = {
             ("receptor", "Receptor", "str"),
             ("motif_name", "Reference motif", "str"),
             ("motif_sequence", "Sequence", "text"),
+            ("motif_smiles", "Motif SMILES", "smiles"),
             ("mechanism", "Mechanism", "str"),
             ("optimal_length", "Opt. len", "int"),
             ("reference_notes", "Reference notes", "text"),
         ],
         "edit_fields": [
             "cancer", "subtype", "description", "receptor", "motif_name",
-            "motif_sequence", "mechanism", "optimal_length", "reference_notes",
+            "motif_sequence", "motif_smiles", "mechanism", "optimal_length", "reference_notes",
         ],
         "search_cols": ["cancer", "subtype", "receptor", "motif_name", "motif_sequence"],
     },
@@ -228,6 +229,9 @@ class Database:
         self.conn.row_factory = sqlite3.Row
         self.conn.execute("PRAGMA foreign_keys = ON")
         self.conn.executescript(SCHEMA)
+        # Additive v1 migration preserves user-curated records.
+        if 'motif_smiles' not in {r[1] for r in self.conn.execute('PRAGMA table_info(subtype_targets)')}:
+            self.conn.execute('ALTER TABLE subtype_targets ADD COLUMN motif_smiles TEXT')
         self._commit()
         self._seed_if_needed()
 
@@ -245,8 +249,9 @@ class Database:
                 raise ValueError("Unknown database fields; inspect the proposal schema.")
             if not row.get('notes') and not row.get('reference_notes'):
                 raise ValueError("Each AI entry requires provenance in notes/reference_notes.")
-            if row.get('smiles'):
-                ok, error = validate_smiles(row['smiles'])
+            chemical_smiles = row.get("smiles") or row.get("motif_smiles")
+            if chemical_smiles:
+                ok, error = validate_smiles(chemical_smiles)
                 if not ok:
                     raise ValueError('Invalid proposal SMILES: '+error)
             elif 'smiles' in allowed:
@@ -454,7 +459,7 @@ class Database:
         if table == "cancers":
             q = """
             SELECT t.id AS id, c.name AS cancer, s.name AS subtype,
-                   r.name AS receptor, t.motif_name, t.motif_sequence,
+                   r.name AS receptor, t.motif_name, t.motif_sequence, t.motif_smiles,
                    t.mechanism, t.optimal_length, t.reference_notes,
                    s.description AS description
             FROM subtype_targets t
@@ -577,6 +582,9 @@ class Database:
 
     def _insert_target(self, data: dict) -> int:
         """Create cancer/subtype/receptor/target row (flattened UI model)."""
+        if data.get('motif_smiles'):
+            ok, error = validate_smiles(data['motif_smiles'])
+            if not ok: raise ValueError('Invalid motif SMILES: '+error)
         cancer = data.get("cancer") or ""
         subtype = data.get("subtype") or ""
         receptor = data.get("receptor") or ""
@@ -605,11 +613,11 @@ class Database:
             )
         cur = self.conn.execute(
             """INSERT INTO subtype_targets
-            (subtype_id,receptor_id,motif_name,motif_sequence,mechanism,
-             optimal_length,reference_notes) VALUES (?,?,?,?,?,?,?)""",
+            (subtype_id,receptor_id,motif_name,motif_sequence,motif_smiles,mechanism,
+             optimal_length,reference_notes) VALUES (?,?,?,?,?,?,?,?)""",
             (
                 stid, rid_row["id"], data.get("motif_name"),
-                data.get("motif_sequence"), data.get("mechanism"),
+                data.get("motif_sequence"), data.get("motif_smiles"), data.get("mechanism"),
                 data.get("optimal_length"), data.get("reference_notes"),
             ),
         )
@@ -619,14 +627,29 @@ class Database:
     def _update_target(self, row_id: int, data: dict) -> None:
         fields = {
             k: data[k]
-            for k in ("motif_name", "motif_sequence", "mechanism",
+            for k in ("motif_name", "motif_sequence", "motif_smiles", "mechanism",
                       "optimal_length", "reference_notes")
             if k in data
         }
-        # allow moving between cancer/subtype
+        if data.get('motif_smiles'):
+            ok, error = validate_smiles(data['motif_smiles'])
+            if not ok: raise ValueError('Invalid motif SMILES: '+error)
+        # Preserve the old row if moving a target fails validation or insertion.
         if "cancer" in data or "subtype" in data or "receptor" in data:
-            self.delete("cancers", row_id)
-            self._insert_target(data)
+            existing = self.get_row('cancers', row_id)
+            if not existing: raise ValueError('Record not found.')
+            merged = {**existing, **data}
+            prior_batch = self._batch
+            self._batch = True
+            try:
+                self.delete('cancers', row_id)
+                self._insert_target(merged)
+                if not prior_batch: self.conn.commit()
+            except Exception:
+                if not prior_batch: self.conn.rollback()
+                raise
+            finally:
+                self._batch = prior_batch
             return
         if fields:
             sets = ", ".join(f"{k}=?" for k in fields)
@@ -694,7 +717,7 @@ class Database:
                        r.family, r.expression_profile, r.specificity,
                        r.suitability, r.internalization,
                        r.notes AS receptor_notes,
-                       t.motif_name, t.motif_sequence, t.mechanism,
+                       t.motif_name, t.motif_sequence, t.motif_smiles, t.mechanism,
                        t.optimal_length, t.reference_notes
                 FROM subtype_targets t
                 JOIN cancer_subtypes s ON s.id=t.subtype_id

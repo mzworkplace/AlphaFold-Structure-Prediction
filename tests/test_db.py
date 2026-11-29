@@ -82,3 +82,22 @@ def test_assistant_batch_validation(db):
     import pytest
     with pytest.raises(ValueError):db.insert_batch('small_molecules',[{'name':'BAD','smiles':'invalid','notes':'test'}])
     with pytest.raises(ValueError):db.insert_batch('small_molecules',[{'name':'BAD','smiles':'CCO','notes':'test','sql':'DROP TABLE'}])
+
+
+def test_cyclic_motif_smiles_storage(db):
+    from rdkit import Chem
+    smi='O=C1NCC(=O)NCC(=O)NC1'
+    assert Chem.MolFromSmiles(smi)
+    data={'cancer':'Breast Cancer','subtype':'Triple-Negative (TNBC)','receptor':'CXCR4',
+          'motif_name':'TEST-CYCLIC-NOT-A-LIGAND','motif_sequence':'test fixture only',
+          'motif_smiles':smi,'mechanism':'Antagonist','reference_notes':'TEST fixture; not a scientific claim'}
+    ids=db.insert_batch('cancers',[data])
+    assert db.get_row('cancers',ids[0])['motif_smiles']==smi
+    db.delete('cancers',ids[0])
+
+
+def test_target_edit_failure_preserves_original(db):
+    import pytest
+    original=db.list_rows('cancers')[0]
+    with pytest.raises(ValueError):db.update('cancers',original['id'],{'receptor':'NONEXISTENT-TEST-RECEPTOR'})
+    assert db.get_row('cancers',original['id'])==original
