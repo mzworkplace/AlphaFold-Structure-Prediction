@@ -25,7 +25,26 @@ def bundle_dir() -> Path:
 
 
 def asset_path(*parts: str) -> Path:
-    return bundle_dir().joinpath(*parts)
+    """Resolve a bundled data file in dev and frozen (one-file/one-dir) layouts."""
+    base = bundle_dir()
+    direct = base.joinpath(*parts)
+    if is_frozen():
+        # PyInstaller keeps package data under <_MEIPASS>/drugdesign/...
+        candidates = [
+            base.joinpath("drugdesign", *parts),   # one-file / one-dir package path
+            base.joinpath(*parts),                 # flat layout
+        ]
+        try:
+            exedir = Path(sys.executable).resolve().parent
+            candidates.append(exedir.joinpath("drugdesign", *parts))
+            candidates.append(exedir.joinpath(*parts))
+        except Exception:
+            pass
+        for cand in candidates:
+            if cand.exists():
+                return cand
+        return candidates[0]
+    return direct
 
 
 def asset_uri(*parts: str) -> str:
