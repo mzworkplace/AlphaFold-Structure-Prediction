@@ -151,6 +151,10 @@ def main():
             app.processEvents()
             assert win.design.target.findText('CXCR4')>=0
             assert win.design.target.findText('Custom Target')>=0
+            win.design.target.setCurrentText('CXCR4')
+            catalog=win.design._catalog
+            win.design._set_catalog(catalog)
+            assert win.design.target.currentText()=='CXCR4'
             assert win.settings.ai_provider.findText('custom')>=0
             assert win.settings.ai_model.isEditable()
         check('target selector / integrated chat / custom provider controls',controls)

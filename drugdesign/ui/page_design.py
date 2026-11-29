@@ -105,10 +105,15 @@ class DesignPage(QWidget):
         self.tasks.submit(lambda:database_job(self.path,read),self._set_catalog,self._error)
 
     def _set_catalog(self,catalog):
-        old=self.cancer.currentText(); self._catalog=catalog
+        old=self.cancer.currentText(); old_subtype=self.subtype.currentText(); old_target=self.target.currentText(); self._catalog=catalog
         self.cancer.blockSignals(True); self.cancer.clear(); self.cancer.addItems(list(catalog))
         idx=self.cancer.findText(old or 'Breast Cancer'); self.cancer.setCurrentIndex(max(0,idx)); self.cancer.blockSignals(False)
         self._on_cancer_changed(self.cancer.currentText())
+        if self.cancer.currentText()==old:
+            idx=self.subtype.findText(old_subtype)
+            if idx>=0:self.subtype.setCurrentIndex(idx)
+            idx=self.target.findText(old_target)
+            if idx>=0:self.target.setCurrentIndex(idx)
         self._availability()
 
     def _on_cancer_changed(self,cancer):
