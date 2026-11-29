@@ -1,0 +1,109 @@
+DrugDesign v3 — Release validation
+===================================
+
+DELIVERY
+Drive folder: DrugDesign_Windows_App
+https://drive.google.com/drive/folders/15PJyCXSNeU7AAswYoNsHa1kbCLL9lWo0
+Executable: DrugDesign_v3.exe
+https://drive.google.com/file/d/1hb0_ZHsbofxgUyI8yVCgPFEVyvL7aYGy/view
+README: README_v3.txt
+Source: DrugDesign_v3_source.zip
+v1/v2 releases preserved. Earlier v3 README/source draft uploads were replaced
+with the exact final built-source version, not left as duplicate filenames.
+
+BUILD IDENTITY
+{
+  "version": "3.0.0",
+  "source_commit": "eb870477c39078e9c03f59eddb75fdffe80548df",
+  "windows_ci": "https://github.com/mzworkplace/AlphaFold-Structure-Prediction/actions/runs/46245822530",
+  "exe_size_bytes": 95901678,
+  "exe_sha256": "e774fc0965b2e967440cfbf9242f0171490f0ecf85262e21b4f7ba1186e203ed",
+  "exe_md5": "e88329cae32a9c0ca2c7746730a94d8d",
+  "drive_exe": "DrugDesign_Windows_App/DrugDesign_v3.exe",
+  "drive_file_id": "1hb0_ZHsbofxgUyI8yVCgPFEVyvL7aYGy",
+  "source_zip_sha256": "748268bd14edf1516b48ed20bb41dab0048d1ef0da7fcdad3a9373e5329e9add",
+  "automated_tests_passed": 78,
+  "packaged_checks_passed": 11,
+  "live_research_success": true,
+  "signed": false
+}
+
+VERIFIED
+* 78 deterministic tests passed locally; Windows CI unit-test step succeeded.
+* Windows standalone executable self-test passed 11/11 (report below).
+* PE parsed as machine 0x8664, GUI subsystem 2, embedded icon group present.
+* Drive upload size and MD5 match the local executable exactly.
+* Native Gemini /v1beta and /v1beta/openai-compatible builders tested against
+  controlled HTTP servers, including models/ cleanup and shared five-token ping.
+* 429/503 retry sequences, Retry-After seconds/HTTP dates, exponential jitter,
+  max-retry exhaustion, non-retryable 404, safe raw diagnostics, proxy trust_env,
+  serialized cooldown and successful-response token counters covered by tests.
+* Exact-request cache hit/force bypass/model separation, compact SQL context,
+  rolling history, PMID provenance rejection, known-parent anti-copy checks,
+  chemical-identity mismatch rejection and bounded excerpts covered by tests.
+* GUI controls/RTL/theme stress and non-blocking worker heartbeat passed.
+
+REAL INTERNET ACCEPTANCE (Windows CI; no paid/API-key search fixtures)
+* PubMed: 3 real returned records.
+* Europe PMC: 5 real returned records.
+* Zero-key web: 3 real URLs via Bing RSS after a DuckDuckGo bot challenge.
+* PubChem name/SMILES identity: ethanol matched CID 702.
+* Five-source excerpt payload: 2079 UTF-8 bytes (limit 2800).
+* Final probe errors: none. Source IDs/titles/URLs accompany this report in
+  LIVE_RESEARCH_v3.json. Relevance/interpretation still require expert review.
+* Direct live retrieval from the Arena Linux sandbox was blocked by outbound
+  host restrictions; successful live acceptance ran on the Windows runner.
+
+PACKAGED SELF-TEST
+PASS curated SQLite seed and receptor catalog
+PASS strict AI gate / no heuristic fallback
+PASS real RDKit and Biopython descriptors
+PASS bundled QSS / icons / translation assets
+PASS v3 Gemini native/compatible normalization + shared five-token ping
+PASS v3 context limits / SQLite cache / reported usage accounting
+PASS GUI startup / resizable database / inspector
+INFO 16 appearance toggles: 1.265s; widget identities preserved; no SQLite queries
+PASS theme/language reentrancy regression + RTL stress
+PASS target selector / integrated chat / custom provider controls
+INFO GUI heartbeat during background task: 30 ticks
+PASS non-blocking task heartbeat
+PASS real 2D SVG and 3D ETKDG embedding
+RESULT 11/11 checks passed
+
+
+LIMITS / NO OVERCLAIMS
+* No commercial AI credentials supplied: actual paid/free Gemini, OpenAI or
+  other account/model access was NOT verified with live model completions.
+  Protocol/error behavior was tested with controlled servers, not invented
+  successful commercial connections. Invalid models, exhausted daily quota,
+  server outages and regional/network blocks can still return 404/429/503.
+* Live search retrieval succeeded, and fixture-based tests verify its compact
+  injection/citation checks. An entire live-LLM original-design session was NOT
+  run without credentials. Configure your own endpoint/key/model in Settings.
+* Excerpts/source IDs demonstrate retrieval, not that each model-generated
+  biochemical claim is supported by a publication. Check primary literature.
+* Originality checks reject exact normalized known/reference/parent notation;
+  they do not prove novelty, patentability, efficacy or unreported stereochemical
+  identity. New sequences are experimental hypotheses, not validated drugs.
+* PubChem name/SMILES identity verification was exercised live on a known
+  reference compound, not every possible chelator/nonstandard peptide name.
+  Unknown identity is rejected rather than certified or fabricated.
+* Token badges show provider-reported usage; unreported/failed-call billing is
+  unknown. Excerpt byte caps approximate tokens across differing tokenizers.
+* Interactive GPU driver behavior, user-specific proxy/VPN configuration and
+  every third-party provider model combination still need machine-specific QA.
+* Executable remains unsigned. Verify the SHA-256 before trusting downloads.
+
+ARCHITECTURE / CHANGES
+network.py: requests with environment/Windows proxy discovery, TLS validation,
+  serialized request gates, retry/backoff and key-masked bounded diagnostics.
+ai_client.py: normalized independent wire protocols, shared request builder,
+  task caps, exact cache signatures, reported usage and DPAPI-secured secrets.
+token_engine.py: compact schemas/history, 20 KB request budget, 7-day AI/24-h
+  search SQLite cache with 250-entry bound, no plaintext stored prompts/keys.
+literature.py: PubMed, Europe PMC, DuckDuckGo/Bing RSS; optional Tavily/Serper/
+  Brave; local relevance ranking, extractive excerpts and PubChem identity.
+engine.py/research.py: research-first design, explicit parent changes, local
+  chemistry/anti-copy/provenance validation, evidence-gated database preview.
+ui: search toggles, zero-model-token Search Only, Use Cached/Force Regenerate,
+  live token badges, expandable diagnostics and retained responsive Qt pages.
