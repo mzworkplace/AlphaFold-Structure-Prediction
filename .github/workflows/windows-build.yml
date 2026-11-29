@@ -32,7 +32,11 @@ jobs:
           pip install -r requirements.txt pytest pyinstaller
 
       - name: Run unit tests
-        run: pytest tests -q
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force artifacts | Out-Null
+          pytest tests -q 2>&1 | Tee-Object -FilePath artifacts/unit-tests.log
+          exit $LASTEXITCODE
 
       - name: Live literature acceptance (no API keys)
         continue-on-error: true
@@ -101,5 +105,19 @@ jobs:
             echo "no binary change to publish"
           else
             git commit -m "ci: DrugDesign.exe for ${{ github.sha }} (build artifact)"
+            git push origin HEAD:${{ github.ref_name }}
+          fi
+
+      - name: Publish failed validation diagnostics
+        if: failure()
+        shell: bash
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          mkdir -p artifacts
+          if [ -f "$APPDATA/DrugDesign/drugdesign_selftest.log" ]; then cp "$APPDATA/DrugDesign/drugdesign_selftest.log" artifacts/failed-selftest.log; fi
+          git add -f artifacts/*log
+          if ! git diff --cached --quiet; then
+            git commit -m "ci: failed validation diagnostics for ${{ github.sha }}"
             git push origin HEAD:${{ github.ref_name }}
           fi
